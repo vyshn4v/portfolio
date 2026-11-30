@@ -1,4 +1,4 @@
 export * from './Projects';
+export * from './ProjectShowcaseRow';
 export * from './DomainScannerSurface';
-export * from './QStackArchitectureMap';
-export * from './YohoAgentSurface';
+export * from './ArchitectureSurface';

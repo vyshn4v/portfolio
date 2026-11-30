@@ -74,7 +74,8 @@
   width: fit-content;
 }
 
-.project-status-badge.live {
+.project-status-badge.live,
+.project-status-badge.completed {
   background-color: rgba(47, 105, 100, 0.12);
   color: var(--color-teal-dark);
   border: 1px solid rgba(47, 105, 100, 0.3);
@@ -154,6 +155,10 @@
   flex-shrink: 0;
 }
 
+.project-bullet-dot.dot-teal {
+  background-color: var(--color-teal);
+}
+
 .project-title-row {
   display: flex;
   align-items: baseline;
@@ -223,6 +228,17 @@
   border-color: var(--color-ink);
   background-color: rgba(15, 37, 36, 0.06);
   transform: translateY(-2px);
+}
+
+:where(.project-live-btn, .project-github-btn):focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+.projects-empty-state {
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  color: var(--color-ink-muted);
 }
 
 .project-dev-note {
@@ -437,9 +453,10 @@
 }
 
 /* ============================================================
-   TECHNICAL DIAGRAM: QStack Architecture Map
+   TECHNICAL DIAGRAM: Shared System Architecture Surface
    ============================================================ */
-.qstack-diagram {
+.arch-diagram {
+  margin: 0;
   background-color: #0A1C1B;
   color: var(--color-bg);
   border: 1px solid rgba(47, 105, 100, 0.4);
@@ -455,7 +472,21 @@
   box-sizing: border-box;
 }
 
-.qstack-blueprint-grid {
+.arch-diagram-empty {
+  min-height: 220px;
+  align-items: center;
+  justify-content: center;
+}
+
+.arch-diagram-fallback {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-beige);
+  text-align: center;
+}
+
+.arch-blueprint-grid {
   position: absolute;
   top: 0;
   left: 0;
@@ -469,7 +500,7 @@
   background-size: 24px 24px;
 }
 
-.qstack-diagram-header {
+.arch-diagram-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -481,7 +512,7 @@
   gap: 8px;
 }
 
-.qstack-diagram-title {
+.arch-diagram-title {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
@@ -492,7 +523,12 @@
   gap: 8px;
 }
 
-.qstack-arch-layers {
+.arch-diagram-badge[data-tone='teal'] {
+  background-color: rgba(47, 105, 100, 0.4);
+  color: #A7F3D0;
+}
+
+.arch-layers {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -513,6 +549,32 @@
 
 .arch-layer-card:hover {
   border-color: var(--color-orange-warm);
+}
+
+.arch-layer-card[data-tone='teal'] {
+  border-color: rgba(47, 105, 100, 0.45);
+}
+
+.arch-layer-card[data-tone='teal'] .layer-name {
+  color: var(--color-teal-light);
+}
+
+.arch-layer-card[data-tone='teal'] .layer-badge {
+  background-color: rgba(47, 105, 100, 0.25);
+  color: var(--color-teal-light);
+}
+
+.arch-layer-card[data-tone='orange'] {
+  border-color: rgba(215, 114, 12, 0.4);
+}
+
+.arch-layer-card[data-tone='orange'] .layer-name {
+  color: var(--color-orange-warm);
+}
+
+.arch-layer-card[data-tone='orange'] .layer-badge {
+  background-color: rgba(215, 114, 12, 0.25);
+  color: var(--color-orange-warm);
 }
 
 .arch-layer-header {
@@ -562,12 +624,29 @@
   color: var(--color-bg);
 }
 
+.arch-node-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--arch-icon-color, currentColor);
+  flex-shrink: 0;
+}
+
 .node-chip-highlight {
   border-color: var(--color-orange);
   color: var(--color-orange-warm);
 }
 
-.qstack-diagram-footer {
+.node-chip-highlight[data-tone='teal'] {
+  border-color: var(--color-teal-light);
+  color: var(--color-teal-light);
+}
+
+.node-chip-highlight[data-tone='orange'] {
+  border-color: var(--color-orange-warm);
+  color: var(--color-orange-warm);
+}
+
+.arch-diagram-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -580,6 +659,18 @@
   z-index: 2;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-beacon.pulse {
+    animation: none;
+  }
+
+  .project-live-btn,
+  .project-github-btn,
+  .arch-layer-card {
+    transition: none;
+  }
 }
 
 /* Tablet & Mobile Breakpoints */
