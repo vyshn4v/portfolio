@@ -170,10 +170,10 @@ export const projects: Project[] = [
     githubUrl: 'https://github.com/vyshn4v/domainScannerModule',
   },
   {
-    slug: 'private-document-assistant',
-    name: 'Private Document Assistant (RAG)',
+    slug: 'pageturner',
+    name: 'PageTurner',
     status: 'completed',
-    badgeText: 'FULL-STACK AGENTIC RAG // NX MONOREPO',
+    badgeText: 'PRIVATE DOCUMENT ASSISTANT (RAG) // NX MONOREPO',
     stack: [
       'NestJS',
       'React',
@@ -196,7 +196,7 @@ export const projects: Project[] = [
       'System architecture diagram: Nx client/API gate, serverless Deno ingestion, Evaluator-Optimizer RAG loop, and tenant-isolated pgvector persistence.',
     githubUrl: 'https://github.com/vyshn4v/PageTurner',
     architecture: {
-      title: 'RAG ASSISTANT // SERVERLESS INGESTION & EVALUATOR LOOP',
+      title: 'PAGETURNER // PRIVATE DOCUMENT ASSISTANT (RAG)',
       badge: 'NX + PGVECTOR + SSE',
       headerTone: 'teal',
       icon: 'layers',

@@ -17,7 +17,7 @@ function readProjectFile(relativePath) {
   }
 }
 
-describe('Portfolio Projects: Private Document Assistant (RAG) integration & DRY showcase', () => {
+describe('Portfolio Projects: PageTurner (Private Document Assistant RAG) integration & DRY showcase', () => {
   const projectsData = readProjectFile('src/data/projects.ts');
   const projectsTsx = readProjectFile('src/components/Projects/Projects.tsx');
   const projectRowTsx = readProjectFile('src/components/Projects/ProjectShowcaseRow.tsx');
@@ -26,7 +26,7 @@ describe('Portfolio Projects: Private Document Assistant (RAG) integration & DRY
   const projectsCss = readProjectFile('src/components/Projects/Projects.css');
   const indexHtml = readProjectFile('index.html');
 
-  it('replaces QStack with Private Document Assistant (RAG) across data and fallback HTML', () => {
+  it('replaces QStack with PageTurner across data and fallback HTML', () => {
     assert.doesNotMatch(projectsData, /qstack/i, 'projects.ts should no longer contain QStack');
     assert.doesNotMatch(indexHtml, /<h3>QStack<\/h3>/i, 'index.html noscript fallback should not list QStack');
     assert.equal(
@@ -35,8 +35,9 @@ describe('Portfolio Projects: Private Document Assistant (RAG) integration & DRY
       'Obsolete QStackArchitectureMap.tsx file should be removed'
     );
 
-    assert.match(projectsData, /slug:\s*'private-document-assistant'/);
-    assert.match(projectsData, /name:\s*'Private Document Assistant \(RAG\)'/);
+    assert.match(projectsData, /slug:\s*'pageturner'/);
+    assert.match(projectsData, /name:\s*'PageTurner'/);
+    assert.match(projectsData, /badgeText:\s*'PRIVATE DOCUMENT ASSISTANT \(RAG\) \/\/ NX MONOREPO'/);
     assert.match(projectsData, /githubUrl:\s*'https:\/\/github\.com\/vyshn4v\/PageTurner'/);
     assert.match(projectsData, /match_document_chunks/);
     assert.match(projectsData, /Evaluator-Optimizer RAG loop/i);
@@ -45,7 +46,7 @@ describe('Portfolio Projects: Private Document Assistant (RAG) integration & DRY
       assert.ok(projectsData.includes(`'${tech}'`), `Expected tech stack to include ${tech}`);
     }
 
-    assert.match(indexHtml, /<h3>Private Document Assistant \(RAG\)<\/h3>/);
+    assert.match(indexHtml, /<h3>PageTurner<\/h3>/);
   });
 
   it('shares reusable ProjectShowcaseRow and ArchitectureSurface components without duplication', () => {
