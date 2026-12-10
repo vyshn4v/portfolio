@@ -3,8 +3,9 @@
   color-scheme: light;
 
   /* Color Tokens matching design reference */
-  --color-bg: #F7F6F0;
-  --color-bg-subtle: #EDECE4;
+  --color-bg: #FFFFFF;
+  --color-bg-rgb: 255, 255, 255;
+  --color-bg-subtle: #F5F5F5;
   --color-ink: #0F2524;
   --color-ink-light: rgba(15, 37, 36, 0.72);
   --color-ink-muted: rgba(15, 37, 36, 0.65);

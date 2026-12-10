@@ -71,7 +71,7 @@
   align-items: start;
   gap: clamp(28px, 4vw, 56px);
   padding-top: 24px;
-  border-top: 1px solid rgba(247, 246, 240, 0.15);
+  border-top: 1px solid rgba(var(--color-bg-rgb), 0.15);
 }
 
 .contact-primary-channels {
@@ -138,14 +138,14 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 18px;
-  background: rgba(247, 246, 240, 0.04);
-  border: 1px solid rgba(247, 246, 240, 0.1);
+  background: rgba(var(--color-bg-rgb), 0.04);
+  border: 1px solid rgba(var(--color-bg-rgb), 0.1);
   border-radius: 4px;
   transition: all var(--duration-fast) var(--ease-micro);
 }
 
 .profile-link-card.active:hover {
-  background: rgba(247, 246, 240, 0.08);
+  background: rgba(var(--color-bg-rgb), 0.08);
   border-color: var(--color-orange-warm);
 }
 
