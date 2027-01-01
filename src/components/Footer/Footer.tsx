@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUp, ArrowUpRight, Sparkles, MapPin, Mail, Phone } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, MapPin, Mail, Phone } from 'lucide-react';
 import { profile } from '../../data/profile';
 import './Footer.css';
 
@@ -13,7 +13,6 @@ export const Footer: React.FC = () => {
   const linkedinLink = profile.links.find((l) => l.label === 'LinkedIn');
   const githubLink = profile.links.find((l) => l.label === 'GitHub');
   const leetcodeLink = profile.links.find((l) => l.label === 'LeetCode');
-  const lixerLabLink = profile.links.find((l) => l.label === 'LixerLab');
 
   return (
     <footer className="footer-container" aria-label="Site Footer">
@@ -40,32 +39,9 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* Col 2: Services & Consultancy */}
+          {/* Col 2: Services */}
           <div className="footer-col footer-col-services">
             <span className="footer-col-title">SERVICES</span>
-            <div className="footer-agency-card">
-              <a
-                href={lixerLabLink?.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="agency-card-link"
-                aria-label="LixerLab Consultancy Website"
-              >
-                <div className="agency-card-header">
-                  <div className="agency-title-row">
-                    <Sparkles size={14} className="agency-icon" />
-                    <span className="agency-name">LixerLab</span>
-                    <span className="agency-badge">Consultancy</span>
-                  </div>
-                  <ArrowUpRight size={15} className="agency-arrow" />
-                </div>
-                <p className="agency-description">
-                  My technical consultancy delivering full-stack systems, high-performance backends, and AI integrations.
-                </p>
-                <span className="agency-domain">lixerlab.vyshnavpc.com</span>
-              </a>
-            </div>
-
             <ul className="footer-services-list">
               <li>Agentic AI Development</li>
               <li>Backend &amp; API Architecture</li>
