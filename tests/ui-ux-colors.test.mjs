@@ -106,6 +106,7 @@ describe('Architectural Slate, Deep Teal & Signal Orange UI/UX color system', ()
       '--color-orange-text',
       '--color-orange-hover',
       '--color-orange-soft',
+      '--color-selection-bg',
       '--color-orange-warm',
     ];
 
@@ -113,7 +114,17 @@ describe('Architectural Slate, Deep Teal & Signal Orange UI/UX color system', ()
       assert.match(variablesCss, new RegExp(`${token}:`), `Expected ${token} to be declared in variables.css`);
     }
 
-    assert.match(globalsCss, /::selection\s*\{/, 'globals.css should style text selection using theme tokens');
+    const contactCss = readProjectFile('src/components/Contact/Contact.css');
+    assert.match(
+      globalsCss,
+      /::selection\s*\{\s*background-color:\s*var\(--color-selection-bg\);\s*color:\s*var\(--color-ink\);\s*\}/,
+      'globals.css should use an opaque light selection background with dark ink'
+    );
+    assert.match(
+      contactCss,
+      /\.contact-panel\s*::selection\s*\{\s*background-color:\s*var\(--color-orange-warm\);\s*color:\s*var\(--color-surface-dark\);\s*\}/,
+      'Contact dark panel should define a high-contrast selection override'
+    );
     assert.match(globalsCss, /@media\s*\(forced-colors:\s*active\)/, 'globals.css should safeguard overlays in forced-colors mode');
   });
 
@@ -140,6 +151,8 @@ describe('Architectural Slate, Deep Teal & Signal Orange UI/UX color system', ()
       ['teal-light on dark elevated', getHexToken(variablesCss, '--color-teal-light'), darkElevated],
       ['success-on-dark on dark', getHexToken(variablesCss, '--color-success-on-dark'), dark],
       ['danger-text on danger-bg', getHexToken(variablesCss, '--color-danger-text'), getHexToken(variablesCss, '--color-danger-bg')],
+      ['ink on selection-bg', getHexToken(variablesCss, '--color-ink'), getHexToken(variablesCss, '--color-selection-bg')],
+      ['surface-dark on orange-warm selection', dark, getHexToken(variablesCss, '--color-orange-warm')],
     ];
 
     for (const [label, fg, background] of pairs) {

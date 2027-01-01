@@ -3,7 +3,7 @@
    ============================================================ */
 .section-dots {
   position: fixed;
-  right: 22px;
+  right: 14px;
   top: 50%;
   transform: translateY(-50%);
   z-index: var(--z-nav);
@@ -16,8 +16,8 @@
 /* Hairline vertical scroll-progress thread behind dots */
 .section-dots-thread {
   position: absolute;
-  top: 14px;
-  bottom: 14px;
+  top: 22px;
+  bottom: 22px;
   left: 50%;
   transform: translateX(-50%);
   width: 1px;
@@ -58,7 +58,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -69,8 +69,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: 28px;
-  min-block-size: 28px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
   text-decoration: none;
   border-radius: 999px;
   outline: none;
@@ -111,7 +111,7 @@
 /* Single minimal tooltip pill — appears only for the hovered or focused dot */
 .section-dots-tooltip {
   position: absolute;
-  right: calc(100% + 10px);
+  right: 35px;
   top: 50%;
   transform: translateY(-50%) translateX(6px);
   padding: 5px 10px;
@@ -327,8 +327,8 @@
   flex-shrink: 0;
 }
 
-/* Breakpoint switch */
-@media (max-width: 900px) {
+/* Breakpoint & pointer switch: use labeled chip + sheet on narrow screens and touch-only devices above 900px */
+@media (max-width: 900px), (hover: none), (pointer: coarse) {
   .section-dots {
     display: none;
   }

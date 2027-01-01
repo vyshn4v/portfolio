@@ -21,6 +21,11 @@
   box-shadow: 0 24px 60px rgba(var(--color-shadow-rgb), 0.16);
 }
 
+.contact-panel ::selection {
+  background-color: var(--color-orange-warm);
+  color: var(--color-surface-dark);
+}
+
 /* Subtle ambient accent shape inside dark panel */
 .contact-organic-shape {
   position: absolute;

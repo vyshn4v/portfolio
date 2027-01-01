@@ -115,6 +115,15 @@ export const SectionNav: React.FC = () => {
 
   const handleLinkClick = useCallback(
     (event: React.MouseEvent<HTMLAnchorElement>, id: string, shouldCloseSheet: boolean) => {
+      if (
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey ||
+        event.button !== 0
+      ) {
+        return;
+      }
       if (!document.getElementById(id)) return;
 
       event.preventDefault();

@@ -71,7 +71,7 @@ img, svg {
 }
 
 ::selection {
-  background-color: rgba(var(--color-orange-rgb), 0.16);
+  background-color: var(--color-selection-bg);
   color: var(--color-ink);
 }
 
