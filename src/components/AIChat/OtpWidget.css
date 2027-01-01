@@ -105,7 +105,8 @@
   padding: 0;
 }
 
-.otp-digit-input:focus {
+.otp-digit-input:focus,
+.otp-digit-input:focus-visible {
   border-color: var(--color-orange);
   box-shadow: 0 0 0 3px rgba(var(--color-orange-rgb), 0.2);
   transform: translateY(-1px);
@@ -139,6 +140,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
   width: 100%;
 }
 
@@ -146,6 +149,8 @@
   font-size: 10.5px;
   color: var(--color-ink-muted);
   font-style: italic;
+  flex: 1;
+  min-width: 100px;
 }
 
 .otp-submit-btn {
@@ -162,12 +167,19 @@
   font-weight: 700;
   cursor: pointer;
   letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all var(--duration-fast) var(--ease-micro);
 }
 
 .otp-submit-btn:hover:not(:disabled) {
   background: var(--color-orange-text);
   transform: translateY(-1px);
+}
+
+.otp-submit-btn:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 2px;
 }
 
 .otp-submit-btn:disabled {
@@ -205,6 +217,10 @@
 
 /* Compact screens */
 @media (max-width: 420px) {
+  .otp-widget-card {
+    padding: 12px;
+  }
+
   .otp-boxes-row {
     gap: 5px;
   }

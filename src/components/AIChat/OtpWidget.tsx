@@ -1,38 +1,24 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { ShieldCheck, CheckCircle2, ArrowRight, Loader2 } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { ArrowRight, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
+import type { FormField, UIAction } from './types';
 import './OtpWidget.css';
 
-export interface FormField {
-  name: string;
-  type?: string;
-  label?: string;
-  required?: boolean;
-  placeholder?: string;
-}
-
-export interface UIAction {
-  type: string;
-  title?: string;
-  email?: string;
-  length?: number;
-  description?: string;
-  placeholder?: string;
-  fields?: FormField[];
-  submitted?: boolean;
-  submittedValue?: string;
-}
+export type { FormField, UIAction };
 
 interface OtpWidgetProps {
   uiAction: UIAction;
   onSubmit: (code: string) => Promise<boolean> | boolean | void;
+  onSubmitted?: (value: string) => void;
   isLoading?: boolean;
 }
 
 export const OtpWidget: React.FC<OtpWidgetProps> = ({
   uiAction,
   onSubmit,
+  onSubmitted,
   isLoading = false,
 }) => {
+  const widgetId = useId();
   const length = uiAction.length && uiAction.length > 0 ? uiAction.length : 6;
   const [digits, setDigits] = useState<string[]>(() => {
     if (uiAction.submittedValue) {
@@ -46,43 +32,38 @@ export const OtpWidget: React.FC<OtpWidgetProps> = ({
   const [isSubmitted, setIsSubmitted] = useState<boolean>(Boolean(uiAction.submitted));
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  // Auto-focus first input on mount if not already submitted
+  // Focus first digit box on mount when active
   useEffect(() => {
     if (!isSubmitted && !uiAction.submitted) {
-      const timer = setTimeout(() => {
+      const timer = window.setTimeout(() => {
         inputRefs.current[0]?.focus();
       }, 120);
-      return () => clearTimeout(timer);
+      return () => window.clearTimeout(timer);
     }
   }, [isSubmitted, uiAction.submitted]);
 
   const triggerSubmit = async (code: string) => {
-    if (code.length === length && !isSubmitted && !isPending) {
-      setIsPending(true);
-      try {
-        const result = await onSubmit(code);
-        if (result !== false) {
-          setIsSubmitted(true);
-          uiAction.submitted = true;
-          uiAction.submittedValue = code;
-        } else {
-          setIsSubmitted(false);
-          delete uiAction.submitted;
-          delete uiAction.submittedValue;
-        }
-      } catch {
+    if (code.length !== length || isSubmitted || isPending) return;
+
+    setIsPending(true);
+    try {
+      const result = await onSubmit(code);
+      if (result !== false) {
+        setIsSubmitted(true);
+        onSubmitted?.(code);
+      } else {
         setIsSubmitted(false);
-        delete uiAction.submitted;
-        delete uiAction.submittedValue;
-      } finally {
-        setIsPending(false);
       }
+    } catch {
+      setIsSubmitted(false);
+    } finally {
+      setIsPending(false);
     }
   };
 
   const handleChange = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
     if (isSubmitted || isLoading || isPending) return;
-    const val = e.target.value.replace(/\D/g, ''); // Digits only
+    const val = e.target.value.replace(/\D/g, '');
 
     if (!val) {
       const updated = [...digits];
@@ -91,21 +72,18 @@ export const OtpWidget: React.FC<OtpWidgetProps> = ({
       return;
     }
 
-    // Single character input
     const char = val.slice(-1);
     const updated = [...digits];
     updated[index] = char;
     setDigits(updated);
 
-    // Auto-advance to next box if available
     if (index < length - 1) {
       inputRefs.current[index + 1]?.focus();
     }
 
-    // Auto-submit if all digits are filled
     const fullCode = updated.join('');
     if (fullCode.length === length && updated.every((d) => d !== '')) {
-      triggerSubmit(fullCode);
+      void triggerSubmit(fullCode);
     }
   };
 
@@ -114,12 +92,10 @@ export const OtpWidget: React.FC<OtpWidgetProps> = ({
 
     if (e.key === 'Backspace') {
       if (digits[index]) {
-        // Clear current box
         const updated = [...digits];
         updated[index] = '';
         setDigits(updated);
       } else if (index > 0) {
-        // Step back and clear previous box
         inputRefs.current[index - 1]?.focus();
         const updated = [...digits];
         updated[index - 1] = '';
@@ -134,25 +110,21 @@ export const OtpWidget: React.FC<OtpWidgetProps> = ({
     } else if (e.key === 'Enter') {
       const code = digits.join('');
       if (code.length === length) {
-        triggerSubmit(code);
+        void triggerSubmit(code);
       }
     }
   };
 
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    if (isSubmitted || isLoading) return;
+    if (isSubmitted || isLoading || isPending) return;
     e.preventDefault();
 
     const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, length);
     if (!pasted) return;
 
-    const updated = [...digits];
-    for (let i = 0; i < length; i++) {
-      updated[i] = pasted[i] || '';
-    }
+    const updated = Array.from({ length }, (_, i) => pasted[i] || '');
     setDigits(updated);
 
-    // Focus last filled or next empty box
     const nextEmptyIndex = updated.findIndex((d) => d === '');
     if (nextEmptyIndex !== -1) {
       inputRefs.current[nextEmptyIndex]?.focus();
@@ -160,25 +132,28 @@ export const OtpWidget: React.FC<OtpWidgetProps> = ({
       inputRefs.current[length - 1]?.focus();
     }
 
-    // Auto-submit if full code was pasted
     if (pasted.length === length) {
-      triggerSubmit(pasted);
+      void triggerSubmit(pasted);
     }
   };
 
   const handleManualSubmit = () => {
     const code = digits.join('');
     if (code.length === length) {
-      triggerSubmit(code);
+      void triggerSubmit(code);
     }
   };
 
   const isFull = digits.every((d) => d !== '') && digits.join('').length === length;
 
   return (
-    <div className={`otp-widget-card ${isSubmitted ? 'is-confirmed' : ''}`}>
+    <div
+      className={`otp-widget-card ${isSubmitted ? 'is-confirmed' : ''}`}
+      role="group"
+      aria-labelledby={`${widgetId}-title`}
+    >
       <div className="otp-widget-header">
-        <div className="otp-widget-icon-wrap">
+        <div className="otp-widget-icon-wrap" aria-hidden="true">
           {isSubmitted ? (
             <CheckCircle2 size={16} className="otp-icon-confirmed" />
           ) : (
@@ -186,7 +161,7 @@ export const OtpWidget: React.FC<OtpWidgetProps> = ({
           )}
         </div>
         <div className="otp-widget-titles">
-          <h4 className="otp-widget-title">
+          <h4 id={`${widgetId}-title`} className="otp-widget-title">
             {uiAction.title || 'Enter 6-Digit Verification Code'}
           </h4>
           <p className="otp-widget-desc">
@@ -207,7 +182,7 @@ export const OtpWidget: React.FC<OtpWidgetProps> = ({
             }}
             type="text"
             inputMode="numeric"
-            autoComplete="one-time-code"
+            autoComplete={index === 0 ? 'one-time-code' : 'off'}
             pattern="[0-9]*"
             maxLength={1}
             value={digit}
@@ -225,12 +200,12 @@ export const OtpWidget: React.FC<OtpWidgetProps> = ({
       <div className="otp-widget-footer">
         {isSubmitted ? (
           <div className="otp-submitted-badge">
-            <CheckCircle2 size={13} />
+            <CheckCircle2 size={13} aria-hidden="true" />
             <span>Code Submitted ({digits.join('')})</span>
           </div>
         ) : (
           <div className="otp-action-row">
-            <span className="otp-auto-hint">Auto-submits on 6th digit</span>
+            <span className="otp-auto-hint">Auto-submits on digit {length}</span>
             <button
               type="button"
               onClick={handleManualSubmit}
@@ -240,13 +215,13 @@ export const OtpWidget: React.FC<OtpWidgetProps> = ({
             >
               {isLoading || isPending ? (
                 <>
-                  <Loader2 size={13} className="spin-icon" />
+                  <Loader2 size={13} className="spin-icon" aria-hidden="true" />
                   <span>Verifying...</span>
                 </>
               ) : (
                 <>
                   <span>Verify</span>
-                  <ArrowRight size={13} />
+                  <ArrowRight size={13} aria-hidden="true" />
                 </>
               )}
             </button>

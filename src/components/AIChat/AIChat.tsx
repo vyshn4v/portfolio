@@ -1,88 +1,61 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, LayoutGroup, useReducedMotion } from 'framer-motion';
-import { X, RotateCcw, AlertCircle, Maximize2, Minimize2, ArrowUp, Loader2 } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowDown,
+  Briefcase,
+  Calendar,
+  Cpu,
+  Maximize2,
+  Minimize2,
+  RefreshCw,
+  RotateCcw,
+  Shield,
+  X,
+} from 'lucide-react';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { OtpWidget, type UIAction } from './OtpWidget';
-import { ScheduleFormWidget } from './ScheduleFormWidget';
+import { ChatComposer } from './ChatComposer';
+import { ChatMessageBubble } from './ChatMessageBubble';
+import {
+  CONV_ID_STORAGE_KEY,
+  MESSAGES_STORAGE_KEY,
+  QUICK_PROMPTS,
+  YOHO_ICON_SRC,
+  createConversationId,
+  createWelcomeMessage,
+  formatStatus,
+  formatTimestamp,
+  getStreamUrl,
+  safeSessionStorage,
+  type QuickPromptItem,
+} from './chatUtils';
+import type { Message, ResizeDirection, UIAction } from './types';
+import { useWindowBounds } from './useWindowBounds';
 import './AIChat.css';
 
-interface Message {
-  id: string;
-  sender: 'user' | 'assistant';
-  text: string;
-  timestamp: string;
-  statusText?: string;
-  uiAction?: UIAction | null;
-  intent?: string;
-  isStreaming?: boolean;
-}
-
-const API_ENDPOINT = import.meta.env.VITE_API_URL || 'https://api-pulse.vyshnavpc.com/api/chat';
-const YOHO_ICON_SRC = '/Kawaii Ghost Coder Icon.png';
-
-// Strict minimum and maximum boundaries for desktop chat window
-const MIN_WINDOW_WIDTH = 400;
-const MIN_WINDOW_HEIGHT = 480;
-const MAX_WINDOW_WIDTH = 780;
-const MAX_WINDOW_HEIGHT = 840;
+const API_ENDPOINT =
+  import.meta.env.VITE_API_URL || 'https://api-pulse.vyshnavpc.com/api/chat';
 const CHAT_CORNER_RADIUS = 12;
+const NEAR_BOTTOM_THRESHOLD_PX = 120;
+const RESET_CONFIRM_TIMEOUT_MS = 3000;
+const SCROLLABLE_CHAT_SELECTOR =
+  '.chat-messages-container, .chat-textarea, .schedule-field-textarea, .chat-code-pre';
 
-const QUICK_PROMPTS = [
-  'What did Vyshnav build at Neutrinos?',
-  'How was Yoho AI-Agent architected?',
-  'Tell me about the Domain Scanner SaaS platform',
-  'Schedule a technical consultation with Vyshnav',
+const RESIZE_HANDLES: {
+  direction: ResizeDirection;
+  className: string;
+  title: string;
+  cornerMark?: 'nw' | 'se';
+}[] = [
+  { direction: 'nw', className: 'chat-resize-nw', title: 'Drag corner to resize', cornerMark: 'nw' },
+  { direction: 'ne', className: 'chat-resize-ne', title: 'Drag corner to resize' },
+  { direction: 'sw', className: 'chat-resize-sw', title: 'Drag corner to resize' },
+  { direction: 'se', className: 'chat-resize-se', title: 'Drag corner to resize', cornerMark: 'se' },
+  { direction: 'n', className: 'chat-resize-n', title: 'Drag edge to resize height' },
+  { direction: 's', className: 'chat-resize-s', title: 'Drag edge to resize height' },
+  { direction: 'w', className: 'chat-resize-w', title: 'Drag edge to resize width' },
+  { direction: 'e', className: 'chat-resize-e', title: 'Drag edge to resize width' },
 ];
-
-const formatStatus = (data: { node?: string; status?: string }): string => {
-  switch (data.status) {
-    case 'understanding_query':
-      return 'Yoho is analyzing your query...';
-    case 'searching_knowledge_base':
-      return "Searching Vyshnav's knowledge base...";
-    case 'verifying_relevance':
-      return 'Verifying technical profile relevance...';
-    case 'generating_answer':
-      return 'Generating response...';
-    case 'starting':
-      return 'Yoho is preparing...';
-    default:
-      if (data.status) {
-        return `Yoho: ${data.status.replace(/_/g, ' ')}...`;
-      }
-      return 'Yoho is thinking...';
-  }
-};
-
-// Guarded sessionStorage helper falling back safely to in-memory state
-const safeSessionStorage = {
-  getItem: (key: string): string | null => {
-    try {
-      if (typeof window === 'undefined') return null;
-      return sessionStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  setItem: (key: string, value: string): void => {
-    try {
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem(key, value);
-      }
-    } catch {
-      // In-memory fallback on storage failure
-    }
-  },
-  removeItem: (key: string): void => {
-    try {
-      if (typeof window !== 'undefined') {
-        sessionStorage.removeItem(key);
-      }
-    } catch {
-      // In-memory fallback on storage failure
-    }
-  },
-};
 
 const hasBubblePayload = (
   msg: Pick<Message, 'sender' | 'text' | 'uiAction'>
@@ -121,6 +94,19 @@ const sanitizeRestoredMessages = (raw: unknown): Message[] | null => {
   return cleaned.length > 0 ? cleaned : null;
 };
 
+function renderPromptIcon(category: QuickPromptItem['category']): React.ReactNode {
+  switch (category) {
+    case 'work':
+      return <Briefcase size={13} aria-hidden="true" />;
+    case 'architecture':
+      return <Cpu size={13} aria-hidden="true" />;
+    case 'project':
+      return <Shield size={13} aria-hidden="true" />;
+    case 'schedule':
+      return <Calendar size={13} aria-hidden="true" />;
+  }
+}
+
 interface AIChatProps {
   isReady?: boolean;
 }
@@ -130,323 +116,142 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
   const [input, setInput] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-
-  const activeAbortControllerRef = useRef<AbortController | null>(null);
-  const activeRequestIdRef = useRef<number>(0);
+  const [hasOpenedOnce, setHasOpenedOnce] = useState<boolean>(false);
+  const [confirmingReset, setConfirmingReset] = useState<boolean>(false);
+  const [showScrollBottom, setShowScrollBottom] = useState<boolean>(false);
 
   const [conversationId, setConversationId] = useState<string>(() => {
-    try {
-      const saved = safeSessionStorage.getItem('vyshnav_chat_conv_id');
-      if (saved) return saved;
-      const generated =
-        typeof crypto !== 'undefined' && crypto.randomUUID
-          ? crypto.randomUUID()
-          : `conv-${Date.now()}`;
-      safeSessionStorage.setItem('vyshnav_chat_conv_id', generated);
-      return generated;
-    } catch {
-      return `conv-${Date.now()}`;
-    }
+    const saved = safeSessionStorage.getItem(CONV_ID_STORAGE_KEY);
+    if (saved) return saved;
+    const generated = createConversationId();
+    safeSessionStorage.setItem(CONV_ID_STORAGE_KEY, generated);
+    return generated;
   });
 
   const [messages, setMessages] = useState<Message[]>(() => {
     try {
-      const saved = safeSessionStorage.getItem('vyshnav_yoho_messages');
+      const saved = safeSessionStorage.getItem(MESSAGES_STORAGE_KEY);
       if (saved) {
         const restored = sanitizeRestoredMessages(JSON.parse(saved));
-        if (restored) {
-          return restored;
-        }
+        if (restored) return restored;
       }
     } catch {
-      // Continue using in-memory state on storage failure
+      // Fall back to fresh welcome message when stored JSON cannot be parsed
     }
-    return [
-      {
-        id: 'welcome-1',
-        sender: 'assistant',
-        text: "👋 Hi! I'm Yoho, Vyshnav's autonomous AI assistant. I can answer questions about his backend architecture, enterprise InsurTech delivery at Neutrinos, and tech stack—or help you schedule a technical consultation.",
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      },
-    ];
+    return [createWelcomeMessage()];
   });
 
+  const activeAbortControllerRef = useRef<AbortController | null>(null);
+  const activeRequestIdRef = useRef<number>(0);
+  const activeBotMessageIdRef = useRef<string | null>(null);
+  const lastQueryRef = useRef<string | null>(null);
+  const resetTimerRef = useRef<number | null>(null);
+  const isNearBottomRef = useRef<boolean>(true);
+  const wasOpenRef = useRef<boolean>(false);
+
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const windowRef = useRef<HTMLDivElement>(null);
   const launcherBtnRef = useRef<HTMLButtonElement>(null);
-  const wasOpenRef = useRef<boolean>(false);
 
   const isMobile = useMediaQuery('(max-width: 640px)');
   const prefersReducedMotion = useReducedMotion();
-  const [hasOpenedOnce, setHasOpenedOnce] = useState(false);
-  const [isMaximized, setIsMaximized] = useState(false);
 
-  const getDefaultBounds = () => {
-    if (typeof window === 'undefined') {
-      return { x: 0, y: 0, width: 430, height: 580 };
+  const {
+    bounds,
+    isMaximized,
+    handleHeaderPointerDown,
+    handleResizeStart,
+    handleToggleMaximize,
+  } = useWindowBounds(windowRef, isMobile);
+
+  const clearResetConfirmation = useCallback(() => {
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
     }
-    const targetW = 430;
-    const targetH = 580;
-    const minW = Math.min(MIN_WINDOW_WIDTH, window.innerWidth - 32);
-    const minH = Math.min(MIN_WINDOW_HEIGHT, window.innerHeight - 80);
-    const w = Math.max(minW, Math.min(targetW, window.innerWidth - 32));
-    const h = Math.max(minH, Math.min(targetH, window.innerHeight - 80));
-    const x = Math.max(16, window.innerWidth - w - 24);
-    const y = Math.max(16, window.innerHeight - h - 24);
-    return { x, y, width: w, height: h };
-  };
-
-  const [bounds, setBounds] = useState(getDefaultBounds);
-  const currentBoundsRef = useRef(bounds);
-  const prevBoundsRef = useRef(bounds);
-
-  useEffect(() => {
-    currentBoundsRef.current = bounds;
-  }, [bounds]);
-
-  useEffect(() => {
-    const handleWindowResize = () => {
-      if (typeof window === 'undefined') return;
-      setBounds((prev) => {
-        const minW = Math.min(MIN_WINDOW_WIDTH, window.innerWidth - 24);
-        const minH = Math.min(MIN_WINDOW_HEIGHT, window.innerHeight - 40);
-        const w = Math.max(minW, Math.min(prev.width, window.innerWidth - 24));
-        const h = Math.max(minH, Math.min(prev.height, window.innerHeight - 40));
-        const x = Math.max(12, Math.min(window.innerWidth - w - 12, prev.x));
-        const y = Math.max(12, Math.min(window.innerHeight - h - 12, prev.y));
-        return { x, y, width: w, height: h };
-      });
-    };
-
-    window.addEventListener('resize', handleWindowResize);
-    return () => window.removeEventListener('resize', handleWindowResize);
+    setConfirmingReset(false);
   }, []);
 
-  const handleHeaderPointerDown = (e: React.PointerEvent) => {
-    if (isMobile) return;
-    if ((e.target as HTMLElement).closest('button, a, input, textarea')) return;
-    e.preventDefault();
+  const scrollToBottom = useCallback(
+    (behavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth') => {
+      messagesEndRef.current?.scrollIntoView({ behavior });
+      isNearBottomRef.current = true;
+      setShowScrollBottom(false);
+    },
+    [prefersReducedMotion]
+  );
 
-    const el = windowRef.current;
+  const handleMessagesScroll = useCallback(() => {
+    const el = messagesContainerRef.current;
     if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceFromBottom < NEAR_BOTTOM_THRESHOLD_PX;
+    isNearBottomRef.current = nearBottom;
+    setShowScrollBottom(!nearBottom);
+  }, []);
 
-    const dragTarget = e.currentTarget as HTMLElement;
-    try {
-      dragTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // ignore
+  // Persist messages to sessionStorage and follow new content only when user is near bottom
+  useEffect(() => {
+    safeSessionStorage.setItem(MESSAGES_STORAGE_KEY, JSON.stringify(messages));
+    if (isOpen && isNearBottomRef.current) {
+      scrollToBottom(prefersReducedMotion ? 'auto' : 'smooth');
     }
+  }, [messages, isOpen, prefersReducedMotion, scrollToBottom]);
 
-    el.classList.add('is-dragging');
-    document.body.style.userSelect = 'none';
-    document.body.style.cursor = 'grabbing';
-
-    const startMouseX = e.clientX;
-    const startMouseY = e.clientY;
-    const startX = currentBoundsRef.current.x;
-    const startY = currentBoundsRef.current.y;
-    let curX = startX;
-    let curY = startY;
-
-    const onPointerMove = (moveEvent: PointerEvent) => {
-      const deltaX = moveEvent.clientX - startMouseX;
-      const deltaY = moveEvent.clientY - startMouseY;
-
-      const maxX = Math.max(12, window.innerWidth - currentBoundsRef.current.width - 12);
-      const maxY = Math.max(12, window.innerHeight - currentBoundsRef.current.height - 12);
-      curX = Math.round(Math.max(12, Math.min(maxX, startX + deltaX)));
-      curY = Math.round(Math.max(12, Math.min(maxY, startY + deltaY)));
-
-      el.style.left = `${curX}px`;
-      el.style.top = `${curY}px`;
-    };
-
-    const onPointerUp = (upEvent: PointerEvent) => {
-      try {
-        dragTarget.releasePointerCapture(upEvent.pointerId);
-      } catch {
-        // ignore
-      }
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-
-      el.classList.remove('is-dragging');
-      document.body.style.userSelect = '';
-      document.body.style.cursor = '';
-
-      el.style.left = `${curX}px`;
-      el.style.top = `${curY}px`;
-
-      currentBoundsRef.current.x = curX;
-      currentBoundsRef.current.y = curY;
-      setBounds((prev) => ({ ...prev, x: curX, y: curY }));
-    };
-
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerup', onPointerUp);
-  };
-
-  const handleToggleMaximize = () => {
-    if (isMaximized) {
-      setBounds(prevBoundsRef.current);
-      setIsMaximized(false);
+  useEffect(() => {
+    if (conversationId) {
+      safeSessionStorage.setItem(CONV_ID_STORAGE_KEY, conversationId);
     } else {
-      prevBoundsRef.current = bounds;
-      const maxW = Math.min(720, window.innerWidth - 32);
-      const maxH = Math.min(800, window.innerHeight - 32);
-      const centerX = Math.max(16, Math.round((window.innerWidth - maxW) / 2));
-      const centerY = Math.max(16, Math.round((window.innerHeight - maxH) / 2));
-      setBounds({ x: centerX, y: centerY, width: maxW, height: maxH });
-      setIsMaximized(true);
-    }
-  };
-
-  type ResizeDirection = 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se';
-
-  const handleResizeStart = (e: React.PointerEvent, direction: ResizeDirection) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    const el = windowRef.current;
-    if (!el) return;
-
-    const handleTarget = e.currentTarget as HTMLElement;
-    try {
-      handleTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // ignore
-    }
-
-    el.classList.add('is-resizing');
-    document.body.style.userSelect = 'none';
-
-    const startMouseX = e.clientX;
-    const startMouseY = e.clientY;
-    const startX = currentBoundsRef.current.x;
-    const startY = currentBoundsRef.current.y;
-    const startW = currentBoundsRef.current.width;
-    const startH = currentBoundsRef.current.height;
-
-    let curX = startX;
-    let curY = startY;
-    let curW = startW;
-    let curH = startH;
-
-    const minW = Math.min(MIN_WINDOW_WIDTH, window.innerWidth - 24);
-    const minH = Math.min(MIN_WINDOW_HEIGHT, window.innerHeight - 24);
-    const maxW = Math.min(MAX_WINDOW_WIDTH, window.innerWidth - 24);
-    const maxH = Math.min(MAX_WINDOW_HEIGHT, window.innerHeight - 24);
-
-    const onPointerMove = (moveEvent: PointerEvent) => {
-      const deltaX = moveEvent.clientX - startMouseX;
-      const deltaY = moveEvent.clientY - startMouseY;
-
-      // Horizontal
-      if (direction === 'se' || direction === 'e' || direction === 'ne') {
-        curW = Math.max(minW, Math.min(window.innerWidth - startX - 12, Math.min(maxW, startW + deltaX)));
-      } else if (direction === 'sw' || direction === 'w' || direction === 'nw') {
-        const maxLeftShift = startW - minW;
-        const minLeftShift = startW - maxW;
-        const boundedDeltaX = Math.min(maxLeftShift, Math.max(Math.max(-startX + 12, minLeftShift), deltaX));
-        curX = startX + boundedDeltaX;
-        curW = startW - boundedDeltaX;
-      }
-
-      // Vertical
-      if (direction === 'se' || direction === 's' || direction === 'sw') {
-        curH = Math.max(minH, Math.min(window.innerHeight - startY - 12, Math.min(maxH, startH + deltaY)));
-      } else if (direction === 'ne' || direction === 'n' || direction === 'nw') {
-        const maxTopShift = startH - minH;
-        const minTopShift = startH - maxH;
-        const boundedDeltaY = Math.min(maxTopShift, Math.max(Math.max(-startY + 12, minTopShift), deltaY));
-        curY = startY + boundedDeltaY;
-        curH = startH - boundedDeltaY;
-      }
-
-      curX = Math.round(curX);
-      curY = Math.round(curY);
-      curW = Math.round(curW);
-      curH = Math.round(curH);
-
-      el.style.left = `${curX}px`;
-      el.style.top = `${curY}px`;
-      el.style.width = `${curW}px`;
-      el.style.height = `${curH}px`;
-    };
-
-    const onPointerUp = (upEvent: PointerEvent) => {
-      try {
-        handleTarget.releasePointerCapture(upEvent.pointerId);
-      } catch {
-        // ignore
-      }
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-
-      el.classList.remove('is-resizing');
-      document.body.style.userSelect = '';
-
-      el.style.left = `${curX}px`;
-      el.style.top = `${curY}px`;
-      el.style.width = `${curW}px`;
-      el.style.height = `${curH}px`;
-
-      currentBoundsRef.current = { x: curX, y: curY, width: curW, height: curH };
-      setBounds({ x: curX, y: curY, width: curW, height: curH });
-      setIsMaximized(false);
-    };
-
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerup', onPointerUp);
-  };
-
-  useEffect(() => {
-    try {
-      safeSessionStorage.setItem('vyshnav_yoho_messages', JSON.stringify(messages));
-    } catch {
-      // Retain in-memory messages state on storage failure
-    }
-    if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages, isOpen]);
-
-  useEffect(() => {
-    try {
-      if (conversationId) {
-        safeSessionStorage.setItem('vyshnav_chat_conv_id', conversationId);
-      } else {
-        safeSessionStorage.removeItem('vyshnav_chat_conv_id');
-      }
-    } catch {
-      // Retain in-memory conversation state on storage failure
+      safeSessionStorage.removeItem(CONV_ID_STORAGE_KEY);
     }
   }, [conversationId]);
 
+  // Abort any in-flight stream and clear pending timers on unmount
+  useEffect(() => {
+    return () => {
+      if (activeAbortControllerRef.current) {
+        activeAbortControllerRef.current.abort();
+        activeAbortControllerRef.current = null;
+      }
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Manage focus between launcher button and composer input on open/close
   useEffect(() => {
     const wasOpen = wasOpenRef.current;
     wasOpenRef.current = isOpen;
 
-    if (isOpen && inputRef.current) {
-      const timer = setTimeout(() => inputRef.current?.focus(), 150);
-      return () => clearTimeout(timer);
+    if (isOpen) {
+      isNearBottomRef.current = true;
+      setShowScrollBottom(false);
+      const timer = window.setTimeout(() => {
+        inputRef.current?.focus();
+        scrollToBottom('auto');
+      }, 150);
+      return () => window.clearTimeout(timer);
     }
-    if (!isOpen && wasOpen) {
+
+    if (wasOpen) {
+      clearResetConfirmation();
       launcherBtnRef.current?.focus();
     }
-  }, [isOpen]);
+  }, [isOpen, clearResetConfirmation, scrollToBottom]);
 
+  // Handle Escape dismissal and lock background page scrolling without mutating html/body overflow
   useEffect(() => {
     if (!isOpen) return;
+
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsOpen(false);
       }
     };
 
-    const SCROLLABLE_CHAT_SELECTOR =
-      '.chat-messages-container, .chat-textarea, .schedule-field-textarea';
     let lastTouchY: number | null = null;
 
     const resolveTargetElement = (target: EventTarget | null): HTMLElement | null => {
@@ -517,6 +322,7 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
     window.addEventListener('touchmove', handleTouchMove, { passive: false });
     window.addEventListener('touchend', handleTouchEnd, { passive: true });
     window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+
     return () => {
       window.removeEventListener('keydown', handleEscape);
       window.removeEventListener('wheel', handleWheel);
@@ -527,11 +333,59 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
     };
   }, [isOpen]);
 
+  const handleStop = useCallback(() => {
+    if (activeAbortControllerRef.current) {
+      activeAbortControllerRef.current.abort();
+      activeAbortControllerRef.current = null;
+    }
+    activeRequestIdRef.current++;
+
+    const stoppedBotId = activeBotMessageIdRef.current;
+    activeBotMessageIdRef.current = null;
+    setIsLoading(false);
+
+    if (!stoppedBotId) return;
+
+    setMessages((prev) =>
+      prev
+        .map((msg) =>
+          msg.id === stoppedBotId
+            ? { ...msg, isStreaming: false, statusText: undefined }
+            : msg
+        )
+        .filter(
+          (msg) =>
+            msg.id !== stoppedBotId ||
+            msg.text.trim().length > 0 ||
+            Boolean(msg.uiAction)
+        )
+    );
+  }, []);
+
+  const handleActionSubmitted = useCallback(
+    (messageId: string, submittedValue: string) => {
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === messageId && msg.uiAction
+            ? {
+                ...msg,
+                uiAction: {
+                  ...msg.uiAction,
+                  submitted: true,
+                  submittedValue,
+                },
+              }
+            : msg
+        )
+      );
+    },
+    []
+  );
+
   const handleSend = async (textToSend?: string): Promise<boolean> => {
-    const query = (textToSend || input).trim();
+    const query = (textToSend ?? input).trim();
     if (!query || isLoading) return false;
 
-    // Abort and invalidate any active in-flight request
     if (activeAbortControllerRef.current) {
       activeAbortControllerRef.current.abort();
       activeAbortControllerRef.current = null;
@@ -541,39 +395,42 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
     activeAbortControllerRef.current = abortController;
     const currentRequestId = ++activeRequestIdRef.current;
 
+    clearResetConfirmation();
     setError(null);
-    setInput('');
-    if (inputRef.current) {
-      inputRef.current.style.height = 'auto';
+    lastQueryRef.current = query;
+    if (textToSend === undefined) {
+      setInput('');
+      if (inputRef.current) {
+        inputRef.current.style.height = 'auto';
+      }
     }
 
-    const currentConvId =
-      conversationId ||
-      (typeof crypto !== 'undefined' && crypto.randomUUID
-        ? crypto.randomUUID()
-        : `conv-${Date.now()}`);
-
+    const currentConvId = conversationId || createConversationId();
     if (!conversationId) {
       setConversationId(currentConvId);
     }
 
+    const now = Date.now();
     const userMessage: Message = {
-      id: `user-${Date.now()}`,
+      id: `user-${now}`,
       sender: 'user',
       text: query,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: formatTimestamp(),
     };
 
-    const botMessageId = `agent-${Date.now()}`;
+    const botMessageId = `agent-${now}`;
+    activeBotMessageIdRef.current = botMessageId;
     const botPlaceholder: Message = {
       id: botMessageId,
       sender: 'assistant',
       text: '',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      statusText: 'Yoho is thinking...',
+      timestamp: formatTimestamp(),
+      statusText: 'Thinking...',
       isStreaming: true,
     };
 
+    isNearBottomRef.current = true;
+    setShowScrollBottom(false);
     setMessages((prev) => [...prev, userMessage, botPlaceholder]);
     setIsLoading(true);
 
@@ -584,22 +441,17 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
     };
 
     try {
-      const payload: { message: string; conversationId?: string } = {
-        message: query,
-        conversationId: currentConvId,
-      };
-
-      const streamUrl = API_ENDPOINT.endsWith('/stream')
-        ? API_ENDPOINT
-        : `${API_ENDPOINT.replace(/\/+$/, '')}/stream`;
-
+      const streamUrl = getStreamUrl(API_ENDPOINT);
       const streamResponse = await fetch(streamUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'text/event-stream',
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          message: query,
+          conversationId: currentConvId,
+        }),
         signal: abortController.signal,
       });
 
@@ -613,7 +465,6 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
       const reader = streamResponse.body.getReader();
       const decoder = new TextDecoder('utf-8');
       let buffer = '';
-      // Keep currentEvent outside the chunk loop so event/data pairs across chunks stay intact
       let currentEvent = 'message';
       let accumulatedText = '';
       let capturedUiAction: UIAction | null = null;
@@ -623,7 +474,6 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
       const processSseLine = (rawLine: string): boolean => {
         const line = rawLine.trim();
         if (!line) {
-          // Reset only when parser reaches the event delimiter (blank line)
           currentEvent = 'message';
           return false;
         }
@@ -635,10 +485,9 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
           return false;
         }
 
-        const dataStr = line.slice(5).trim();
         let data: Record<string, unknown>;
         try {
-          data = JSON.parse(dataStr);
+          data = JSON.parse(line.slice(5).trim());
         } catch {
           return false;
         }
@@ -653,11 +502,11 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
 
         if (currentEvent === 'status') {
           if (typeof data.status === 'string' && data.status) {
-            const st = formatStatus({
+            const nextStatus = formatStatus({
               node: typeof data.node === 'string' ? data.node : undefined,
               status: data.status,
             });
-            updateBotMessage((m) => ({ ...m, statusText: st }));
+            updateBotMessage((m) => ({ ...m, statusText: nextStatus }));
           }
         } else if (currentEvent === 'token') {
           if (typeof data.token === 'string' && data.token) {
@@ -734,7 +583,6 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
         return false;
       }
 
-      // Flush any trailing decoded SSE line lacking a terminal newline
       buffer += decoder.decode();
       if (buffer) {
         for (const rawLine of buffer.split('\n')) {
@@ -768,11 +616,11 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
         return false;
       }
       console.error('AI chat error:', err);
-      const fallbackErrorMessage = 'Something went wrong, please try sometimes later.';
-      setError(fallbackErrorMessage);
+      const errorMessage = 'Unable to reach Yoho right now. Please try again.';
+      setError(errorMessage);
       updateBotMessage((m) => ({
         ...m,
-        text: fallbackErrorMessage,
+        text: errorMessage,
         statusText: undefined,
         isStreaming: false,
       }));
@@ -780,116 +628,45 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
     } finally {
       if (activeRequestIdRef.current === currentRequestId) {
         activeAbortControllerRef.current = null;
+        activeBotMessageIdRef.current = null;
         setIsLoading(false);
       }
     }
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setInput(e.target.value);
-    // Graceful fallback for browsers without field-sizing: content support
-    if (inputRef.current && !CSS.supports?.('field-sizing', 'content')) {
-      inputRef.current.style.height = 'auto';
-      inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 120)}px`;
-    }
+  const handleRetry = () => {
+    if (!lastQueryRef.current || isLoading) return;
+    void handleSend(lastQueryRef.current);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      // Prevent premature submission during active IME composition (e.g. CJK or accented input)
-      if (e.nativeEvent.isComposing || e.keyCode === 229) {
-        return;
-      }
-      e.preventDefault();
-      handleSend();
+  const handleResetClick = () => {
+    const hasConversation = messages.length > 1 || Boolean(messages[0]?.uiAction);
+    if (hasConversation && !confirmingReset) {
+      setConfirmingReset(true);
+      resetTimerRef.current = window.setTimeout(() => {
+        setConfirmingReset(false);
+        resetTimerRef.current = null;
+      }, RESET_CONFIRM_TIMEOUT_MS);
+      return;
     }
-  };
 
-  const handleResetConversation = () => {
-    // Abort or invalidate any active request from handleSend
+    clearResetConfirmation();
     if (activeAbortControllerRef.current) {
       activeAbortControllerRef.current.abort();
       activeAbortControllerRef.current = null;
     }
     activeRequestIdRef.current++;
+    activeBotMessageIdRef.current = null;
+    lastQueryRef.current = null;
     setIsLoading(false);
-
-    const newConvId =
-      typeof crypto !== 'undefined' && crypto.randomUUID
-        ? crypto.randomUUID()
-        : `conv-${Date.now()}`;
-    setConversationId(newConvId);
-    safeSessionStorage.setItem('vyshnav_chat_conv_id', newConvId);
-    setMessages([
-      {
-        id: `welcome-${Date.now()}`,
-        sender: 'assistant',
-        text: "👋 Hi, I am Yoho! I will help you to know Vyshnav's details and schedule meetings with him. How can I help you today?",
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      },
-    ]);
     setError(null);
-  };
+    setShowScrollBottom(false);
+    isNearBottomRef.current = true;
 
-  // Basic markdown parser for bold, lists, and line breaks
-  const renderFormattedText = (raw: string, isStreaming?: boolean) => {
-    if (!raw.trim()) {
-      return isStreaming ? <span className="streaming-cursor" aria-hidden="true" /> : null;
-    }
-
-    const lines = raw.split('\n');
-    return (
-      <div className="chat-markdown">
-        {lines.map((line, idx) => {
-          const trimmed = line.trim();
-          if (!trimmed) {
-            return <div key={idx} className="chat-empty-line" />;
-          }
-
-          if (trimmed.startsWith('### ')) {
-            return (
-              <h4 key={idx} className="chat-heading-3">
-                {trimmed.replace(/^###\s+/, '')}
-              </h4>
-            );
-          }
-
-          if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-            const content = trimmed.replace(/^[-*]\s+/, '');
-            return (
-              <div key={idx} className="chat-bullet-item">
-                <span className="bullet-dot" />
-                <span>{parseInline(content)}</span>
-              </div>
-            );
-          }
-
-          return <p key={idx}>{parseInline(trimmed)}</p>;
-        })}
-        {isStreaming && <span className="streaming-cursor" aria-hidden="true" />}
-      </div>
-    );
-  };
-
-  const parseInline = (text: string) => {
-    // Matches **bold**, inline code `code`, and links
-    const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s]+)/g);
-    return parts.map((part, i) => {
-      if (part.startsWith('**') && part.endsWith('**')) {
-        return <strong key={i}>{part.slice(2, -2)}</strong>;
-      }
-      if (part.startsWith('`') && part.endsWith('`')) {
-        return <code key={i} className="chat-inline-code">{part.slice(1, -1)}</code>;
-      }
-      if (part.startsWith('http://') || part.startsWith('https://')) {
-        return (
-          <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="chat-link">
-            {part}
-          </a>
-        );
-      }
-      return part;
-    });
+    const newConvId = createConversationId();
+    setConversationId(newConvId);
+    safeSessionStorage.setItem(CONV_ID_STORAGE_KEY, newConvId);
+    setMessages([createWelcomeMessage(`welcome-${Date.now()}`)]);
   };
 
   if (!isReady) {
@@ -955,298 +732,235 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
           </div>
         ) : (
           <>
-            <div className="ai-chat-backdrop" aria-hidden="true" />
+            <div
+              className="ai-chat-backdrop"
+              aria-hidden="true"
+              onClick={() => setIsOpen(false)}
+            />
             <motion.div
-            ref={windowRef}
-            key="chat-window"
-            layoutId={prefersReducedMotion ? undefined : 'yoho-chat-surface'}
-            layoutDependency={isOpen}
-            className="ai-chat-window"
-            initial={prefersReducedMotion ? { opacity: 0 } : undefined}
-            animate={{ opacity: 1 }}
-            transition={{
-              layout: morphTransition,
-              opacity: { duration: prefersReducedMotion ? 0.01 : 0.15 },
-            }}
-            role="dialog"
-            aria-label="Yoho AI Agent Chat Window"
-            style={
-              !isMobile
-                ? {
-                    left: `${bounds.x}px`,
-                    top: `${bounds.y}px`,
-                    width: `${bounds.width}px`,
-                    height: `${bounds.height}px`,
-                    right: 'auto',
-                    bottom: 'auto',
-                    borderRadius: CHAT_CORNER_RADIUS,
-                  }
-                : { borderRadius: CHAT_CORNER_RADIUS }
-            }
-          >
-            <motion.div
-              className="ai-chat-window-content"
-              initial={prefersReducedMotion ? false : { opacity: 0.25 }}
+              ref={windowRef}
+              key="chat-window"
+              layoutId={prefersReducedMotion ? undefined : 'yoho-chat-surface'}
+              layoutDependency={isOpen}
+              className="ai-chat-window"
+              initial={prefersReducedMotion ? { opacity: 0 } : undefined}
               animate={{ opacity: 1 }}
               transition={{
-                duration: prefersReducedMotion ? 0 : 0.14,
-                delay: 0,
-                ease: 'easeOut',
+                layout: morphTransition,
+                opacity: { duration: prefersReducedMotion ? 0.01 : 0.15 },
               }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="yoho-chat-dialog-title"
+              style={
+                !isMobile
+                  ? {
+                      left: `${bounds.x}px`,
+                      top: `${bounds.y}px`,
+                      width: `${bounds.width}px`,
+                      height: `${bounds.height}px`,
+                      right: 'auto',
+                      bottom: 'auto',
+                      borderRadius: CHAT_CORNER_RADIUS,
+                    }
+                  : { borderRadius: CHAT_CORNER_RADIUS }
+              }
             >
-            {/* Edge & Corner Resize Handles (Desktop Only) */}
-            {!isMobile && (
-              <>
-                <div
-                  className="chat-resize-handle chat-resize-nw"
-                  onPointerDown={(e) => handleResizeStart(e, 'nw')}
-                  title="Drag corner to resize"
-                  aria-hidden="true"
-                >
-                  <span className="resize-corner-mark" />
-                </div>
-                <div
-                  className="chat-resize-handle chat-resize-ne"
-                  onPointerDown={(e) => handleResizeStart(e, 'ne')}
-                  title="Drag corner to resize"
-                  aria-hidden="true"
-                />
-                <div
-                  className="chat-resize-handle chat-resize-sw"
-                  onPointerDown={(e) => handleResizeStart(e, 'sw')}
-                  title="Drag corner to resize"
-                  aria-hidden="true"
-                />
-                <div
-                  className="chat-resize-handle chat-resize-se"
-                  onPointerDown={(e) => handleResizeStart(e, 'se')}
-                  title="Drag corner to resize"
-                  aria-hidden="true"
-                >
-                  <span className="resize-corner-mark resize-corner-mark-se" />
-                </div>
-                <div
-                  className="chat-resize-handle chat-resize-n"
-                  onPointerDown={(e) => handleResizeStart(e, 'n')}
-                  title="Drag edge to resize height"
-                  aria-hidden="true"
-                />
-                <div
-                  className="chat-resize-handle chat-resize-s"
-                  onPointerDown={(e) => handleResizeStart(e, 's')}
-                  title="Drag edge to resize height"
-                  aria-hidden="true"
-                />
-                <div
-                  className="chat-resize-handle chat-resize-w"
-                  onPointerDown={(e) => handleResizeStart(e, 'w')}
-                  title="Drag edge to resize width"
-                  aria-hidden="true"
-                />
-                <div
-                  className="chat-resize-handle chat-resize-e"
-                  onPointerDown={(e) => handleResizeStart(e, 'e')}
-                  title="Drag edge to resize width"
-                  aria-hidden="true"
-                />
-              </>
-            )}
-
-            {/* Header / Drag Handle */}
-            <div
-              className={`chat-header ${!isMobile ? 'chat-header-draggable' : ''}`}
-              onPointerDown={handleHeaderPointerDown}
-              title={!isMobile ? 'Drag to move' : undefined}
-            >
-              <div className="chat-header-info">
-                <div className="agent-avatar-wrap">
-                  <img
-                    src={YOHO_ICON_SRC}
-                    alt="Yoho Ghost Coder"
-                    className="yoho-header-avatar"
-                  />
-                  <span className="agent-status-indicator" />
-                </div>
-                <div>
-                  <div className="chat-header-title">
-                    <span>Yoho · AI Agent</span>
-                    <span className="chat-badge">LIVE</span>
-                  </div>
-                  <div className="chat-header-subtitle">
-                    Autonomous Portfolio Agent
-                  </div>
-                </div>
-              </div>
-
-              <div className="chat-header-actions">
-                {!isMobile && (
-                  <button
-                    onClick={handleToggleMaximize}
-                    className="chat-action-btn"
-                    title={isMaximized ? 'Restore size' : 'Maximize chat'}
-                    aria-label={isMaximized ? 'Restore size' : 'Maximize chat'}
-                  >
-                    {isMaximized ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
-                  </button>
-                )}
-                <button
-                  onClick={handleResetConversation}
-                  className="chat-action-btn"
-                  title="Reset conversation"
-                  aria-label="Reset conversation"
-                >
-                  <RotateCcw size={14} />
-                </button>
-                <button
-                  onClick={() => setIsOpen(false)}
-                  className="chat-action-btn chat-close-btn"
-                  title="Close chat"
-                  aria-label="Close chat"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            </div>
-
-            {/* Messages Scroll Area */}
-            <div className="chat-messages-stage">
-              <div className="chat-messages-container">
-
-              {messages.map((msg) => {
-                const showBubble = hasBubblePayload(msg);
-                return (
-                  <div
-                    key={msg.id}
-                    className={`chat-message-row ${
-                      msg.sender === 'user' ? 'message-row-user' : 'message-row-agent'
-                    }`}
-                  >
-                    {msg.sender === 'assistant' && (
-                      <div className="msg-avatar msg-avatar-yoho">
-                        <img
-                          src={YOHO_ICON_SRC}
-                          alt="Yoho"
-                          className="yoho-msg-avatar-img"
+              <motion.div
+                className="ai-chat-window-content"
+                initial={prefersReducedMotion ? false : { opacity: 0.25 }}
+                animate={{ opacity: 1 }}
+                transition={{
+                  duration: prefersReducedMotion ? 0 : 0.14,
+                  delay: 0,
+                  ease: 'easeOut',
+                }}
+              >
+                {!isMobile &&
+                  RESIZE_HANDLES.map(({ direction, className, title, cornerMark }) => (
+                    <div
+                      key={direction}
+                      className={`chat-resize-handle ${className}`}
+                      onPointerDown={(e) => handleResizeStart(e, direction)}
+                      title={title}
+                      aria-hidden="true"
+                    >
+                      {cornerMark && (
+                        <span
+                          className={
+                            cornerMark === 'se'
+                              ? 'resize-corner-mark resize-corner-mark-se'
+                              : 'resize-corner-mark'
+                          }
                         />
+                      )}
+                    </div>
+                  ))}
+
+                <div
+                  className={`chat-header ${!isMobile ? 'chat-header-draggable' : ''}`}
+                  onPointerDown={handleHeaderPointerDown}
+                  title={!isMobile ? 'Drag to move' : undefined}
+                >
+                  <div className="chat-header-info">
+                    <div className="agent-avatar-wrap">
+                      <img
+                        src={YOHO_ICON_SRC}
+                        alt=""
+                        aria-hidden="true"
+                        className="yoho-header-avatar"
+                      />
+                      <span
+                        className={`agent-status-indicator ${isLoading ? 'is-streaming' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <div className="chat-header-copy">
+                      <div className="chat-header-title">
+                        <span id="yoho-chat-dialog-title">Yoho · AI Agent</span>
+                        <span className={`chat-badge ${isLoading ? 'is-streaming' : ''}`}>
+                          {isLoading ? 'THINKING' : 'LIVE'}
+                        </span>
                       </div>
-                    )}
-                    <div className="msg-bubble-wrap">
-                      {showBubble && (
-                        <div
-                          className={`msg-bubble ${
-                            msg.sender === 'user' ? 'bubble-user' : 'bubble-agent'
-                          }`}
-                        >
-                          {/* Text content with markdown formatting and streaming cursor */}
-                          {msg.sender === 'assistant'
-                            ? renderFormattedText(msg.text, msg.isStreaming)
-                            : msg.text}
-
-                          {/* Dynamic In-Chat Schedule Form Widget (Generative UI) */}
-                          {msg.uiAction?.type === 'form_input' && (
-                            <ScheduleFormWidget
-                              uiAction={msg.uiAction}
-                              onSubmit={(messageText) => handleSend(messageText)}
-                              isLoading={isLoading}
-                            />
-                          )}
-
-                          {/* Dynamic In-Chat OTP Input Widget (Generative UI) */}
-                          {msg.uiAction?.type === 'otp_input' && (
-                            <OtpWidget
-                              uiAction={msg.uiAction}
-                              onSubmit={(code) => handleSend(code)}
-                              isLoading={isLoading}
-                            />
-                          )}
-                        </div>
-                      )}
-
-                      {/* Backend Action Status: under the message icon/bubble, OUTSIDE the speech bubble */}
-                      {msg.statusText && (
-                        <div className="msg-status-under-bubble">
-                          <span className="pipeline-spinner" />
-                          <span className="status-under-text">{msg.statusText}</span>
-                        </div>
-                      )}
-
-                      {showBubble && <span className="msg-timestamp">{msg.timestamp}</span>}
+                      <div className="chat-header-subtitle">
+                        {isLoading ? 'Streaming response...' : 'Multi-Agent RAG · Ready'}
+                      </div>
                     </div>
                   </div>
-                );
-              })}
 
-              {/* Quick Prompts below if minimal messages */}
-              {messages.length <= 2 && !isLoading && (
-                <div className="chat-quick-prompts">
-                  <div className="quick-prompts-label">SUGGESTED QUESTIONS:</div>
-                  <div className="quick-prompts-list">
-                    {QUICK_PROMPTS.map((prompt, i) => (
+                  <div className="chat-header-actions">
+                    {!isMobile && (
                       <button
-                        key={i}
-                        className="quick-prompt-btn"
-                        onClick={() => handleSend(prompt)}
+                        type="button"
+                        onClick={handleToggleMaximize}
+                        className="chat-action-btn"
+                        title={isMaximized ? 'Restore size' : 'Maximize chat'}
+                        aria-label={isMaximized ? 'Restore size' : 'Maximize chat'}
                       >
-                        {prompt}
+                        {isMaximized ? (
+                          <Minimize2 size={14} aria-hidden="true" />
+                        ) : (
+                          <Maximize2 size={14} aria-hidden="true" />
+                        )}
                       </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div ref={messagesEndRef} />
-              </div>
-            </div>
-
-            {/* Error Notification Bar */}
-            {error && (
-              <div className="chat-error-bar">
-                <AlertCircle size={13} />
-                <span>{error}</span>
-              </div>
-            )}
-
-            {/* Input Container */}
-            <div className="chat-input-wrapper">
-              <div className={`chat-input-box ${input.trim() ? 'has-content' : ''}`}>
-                <textarea
-                  ref={inputRef}
-                  value={input}
-                  onChange={handleInputChange}
-                  onKeyDown={handleKeyDown}
-                  placeholder="Ask Yoho anything about Vyshnav..."
-                  className="chat-textarea"
-                  rows={1}
-                  disabled={isLoading}
-                />
-
-                <div className="chat-input-bottom-bar">
-                  <div className="chat-input-hint">
-                    <span className="kbd-badge">Enter ↵</span> to send
-                  </div>
-
-                  <button
-                    onClick={() => handleSend()}
-                    disabled={!input.trim() || isLoading}
-                    className="chat-send-btn"
-                    aria-label="Send message"
-                    title={isLoading ? 'Generating response...' : 'Send (Enter)'}
-                  >
-                    {isLoading ? (
-                      <Loader2 size={15} className="chat-send-spinner" />
-                    ) : (
-                      <ArrowUp size={16} strokeWidth={2.4} />
                     )}
-                  </button>
-                </div>
-              </div>
 
-              <div className="chat-input-disclaimer">
-                <span>Yoho explores Vyshnav's work & schedules meetings</span>
-              </div>
-            </div>
+                    <button
+                      type="button"
+                      onClick={handleResetClick}
+                      className={`chat-action-btn ${confirmingReset ? 'chat-reset-confirm' : ''}`}
+                      title={
+                        confirmingReset ? 'Click again to clear chat' : 'Reset conversation'
+                      }
+                      aria-label={
+                        confirmingReset ? 'Confirm reset conversation' : 'Reset conversation'
+                      }
+                    >
+                      <RotateCcw size={13} aria-hidden="true" />
+                      {confirmingReset && <span>Reset?</span>}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsOpen(false)}
+                      className="chat-action-btn chat-close-btn"
+                      title="Close chat (Esc)"
+                      aria-label="Close chat"
+                    >
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="chat-messages-stage">
+                  <div
+                    ref={messagesContainerRef}
+                    className="chat-messages-container"
+                    role="log"
+                    aria-live="polite"
+                    aria-relevant="additions text"
+                    onScroll={handleMessagesScroll}
+                  >
+                    {messages.map((msg) => (
+                      <ChatMessageBubble
+                        key={msg.id}
+                        message={msg}
+                        showBubble={hasBubblePayload(msg)}
+                        isLoading={isLoading}
+                        onSubmitAction={(text) => handleSend(text)}
+                        onActionSubmitted={handleActionSubmitted}
+                      />
+                    ))}
+
+                    {messages.length <= 1 && !isLoading && (
+                      <div className="chat-quick-prompts">
+                        <div className="quick-prompts-label">Try asking</div>
+                        <div className="quick-prompts-list">
+                          {QUICK_PROMPTS.map((item) => (
+                            <button
+                              key={item.category}
+                              type="button"
+                              className={`quick-prompt-btn prompt-${item.category}`}
+                              onClick={() => void handleSend(item.prompt)}
+                            >
+                              <span className="quick-prompt-icon" aria-hidden="true">
+                                {renderPromptIcon(item.category)}
+                              </span>
+                              <span className="quick-prompt-copy">
+                                <span className="quick-prompt-title">{item.label}</span>
+                                <span className="quick-prompt-preview">{item.prompt}</span>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div ref={messagesEndRef} />
+                  </div>
+
+                  {showScrollBottom && (
+                    <button
+                      type="button"
+                      className="chat-scroll-bottom-btn"
+                      onClick={() => scrollToBottom()}
+                      aria-label="Scroll to latest messages"
+                    >
+                      <ArrowDown size={14} aria-hidden="true" />
+                      <span>Latest</span>
+                    </button>
+                  )}
+                </div>
+
+                {error && (
+                  <div className="chat-error-bar" role="alert">
+                    <div className="chat-error-copy">
+                      <AlertCircle size={14} aria-hidden="true" />
+                      <span>{error}</span>
+                    </div>
+                    {lastQueryRef.current && !isLoading && (
+                      <button
+                        type="button"
+                        className="chat-retry-btn"
+                        onClick={handleRetry}
+                      >
+                        <RefreshCw size={12} aria-hidden="true" />
+                        <span>Retry</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <ChatComposer
+                  value={input}
+                  isLoading={isLoading}
+                  inputRef={inputRef}
+                  onChange={setInput}
+                  onSubmit={() => void handleSend()}
+                  onStop={handleStop}
+                />
+              </motion.div>
             </motion.div>
-          </motion.div>
           </>
         )}
       </LayoutGroup>
