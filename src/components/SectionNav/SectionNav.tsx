@@ -1,52 +1,68 @@
-import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { Compass, X } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { LayoutGroup, motion, useReducedMotion } from 'framer-motion';
+import { ArrowUp, ChevronUp, Mail, Pin, PinOff, X } from 'lucide-react';
 import { useScrollProgress } from '../../hooks/useScrollProgress';
+import { NAV_SECTIONS } from './sections';
 import './SectionNav.css';
 
-interface SectionItem {
-  id: string;
-  label: string;
-  index: string;
+const MINI_RING_RADIUS = 13;
+const MINI_RING_CIRCUMFERENCE = 2 * Math.PI * MINI_RING_RADIUS;
+const TOTAL_COUNT = String(NAV_SECTIONS.length).padStart(2, '0');
+const SPRING_TRANSITION = { type: 'spring' as const, stiffness: 460, damping: 36, mass: 0.7 };
+
+/**
+ * Safely scrolls to a section element by ID while respecting reduced-motion preferences.
+ */
+function scrollElementIntoView(id: string, prefersReduced: boolean): void {
+  const target = document.getElementById(id);
+  if (!target) return;
+  target.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
 }
 
-const SECTIONS: SectionItem[] = [
-  { id: 'hero', label: 'Overview', index: '01' },
-  { id: 'about', label: 'About', index: '02' },
-  { id: 'experience', label: 'Experience', index: '03' },
-  { id: 'projects', label: 'Featured Work', index: '04' },
-  { id: 'skills', label: 'Expertise', index: '05' },
-  { id: 'philosophy', label: 'Philosophy', index: '06' },
-  { id: 'certifications', label: 'Certifications', index: '07' },
-  { id: 'contact', label: 'Get in Touch', index: '08' },
-];
-
-const RING_RADIUS = 19;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+/**
+ * Safely scrolls the page back to the top while respecting reduced-motion preferences.
+ */
+function scrollToPageTop(prefersReduced: boolean): void {
+  window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+}
 
 export const SectionNav: React.FC = () => {
-  const [activeId, setActiveId] = useState<string>(SECTIONS[0].id);
-  const [isMobileOpen, setIsMobileOpen] = useState<boolean>(false);
-  const scrollProgress = useScrollProgress();
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
+  const [activeId, setActiveId] = useState<string>(NAV_SECTIONS[0].id);
+  const [isHovered, setIsHovered] = useState<boolean>(false);
+  const [isFocusInside, setIsFocusInside] = useState<boolean>(false);
+  const [isPinned, setIsPinned] = useState<boolean>(false);
+  const [isSheetOpen, setIsSheetOpen] = useState<boolean>(false);
 
-  // Track active section while scrolling, including clamping to the last section at page bottom
+  const scrollProgress = useScrollProgress();
+  const prefersReducedMotion = Boolean(useReducedMotion());
+  const dockRef = useRef<HTMLElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const sheetTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const isExpanded = isPinned || isHovered || isFocusInside;
+  const percentRead = Math.round(scrollProgress * 100);
+  const activeItem = NAV_SECTIONS.find((item) => item.id === activeId) || NAV_SECTIONS[0];
+  const ActiveIcon = activeItem.icon;
+  const ringOffset = MINI_RING_CIRCUMFERENCE * (1 - scrollProgress);
+  const progressStyle = { '--scroll-progress': scrollProgress } as React.CSSProperties;
+
+  // Keep active section synchronized with scroll position (with bottom clamp for Contact)
   useEffect(() => {
     const updateActiveSection = () => {
       const totalHeight = document.documentElement.scrollHeight;
       const reachedBottom = window.innerHeight + window.scrollY >= totalHeight - 4;
       if (reachedBottom) {
-        setActiveId(SECTIONS[SECTIONS.length - 1].id);
+        setActiveId(NAV_SECTIONS[NAV_SECTIONS.length - 1].id);
         return;
       }
 
       const probeY = window.scrollY + window.innerHeight * 0.35;
-      let nextId = SECTIONS[0].id;
+      let nextId = NAV_SECTIONS[0].id;
 
-      for (let i = SECTIONS.length - 1; i >= 0; i--) {
-        const target = document.getElementById(SECTIONS[i].id);
+      for (let i = NAV_SECTIONS.length - 1; i >= 0; i--) {
+        const target = document.getElementById(NAV_SECTIONS[i].id);
         if (target && probeY >= target.offsetTop) {
-          nextId = SECTIONS[i].id;
+          nextId = NAV_SECTIONS[i].id;
           break;
         }
       }
@@ -56,199 +72,330 @@ export const SectionNav: React.FC = () => {
 
     window.addEventListener('scroll', updateActiveSection, { passive: true });
     updateActiveSection();
-
     return () => window.removeEventListener('scroll', updateActiveSection);
   }, []);
 
-  // Dismiss mobile sheet on outside click or Escape key
-  useEffect(() => {
-    if (!isMobileOpen) return;
+  // Sync mobile native <dialog> top-layer modal open/close state safely
+  const openMobileSheet = useCallback(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
 
-    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
-        setIsMobileOpen(false);
+    try {
+      if (typeof dialog.showModal === 'function' && !dialog.open) {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
       }
+      setIsSheetOpen(true);
+    } catch {
+      setIsSheetOpen(false);
+    }
+  }, []);
+
+  const closeMobileSheet = useCallback(() => {
+    const dialog = dialogRef.current;
+    if (dialog && dialog.open) {
+      try {
+        dialog.close();
+      } catch {
+        dialog.removeAttribute('open');
+      }
+    }
+    setIsSheetOpen(false);
+  }, []);
+
+  // Keep React state in sync when native Escape or browser close fires on <dialog>
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const handleClose = () => {
+      setIsSheetOpen(false);
+      sheetTriggerRef.current?.focus();
     };
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsMobileOpen(false);
-        mobileTriggerRef.current?.focus();
+    dialog.addEventListener('close', handleClose);
+    return () => dialog.removeEventListener('close', handleClose);
+  }, []);
+
+  // Collapse desktop focus-expanded dock when clicking outside
+  useEffect(() => {
+    const handlePointerDown = (event: MouseEvent) => {
+      if (dockRef.current && !dockRef.current.contains(event.target as Node)) {
+        setIsFocusInside(false);
+        setIsHovered(false);
       }
     };
 
     document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('touchstart', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('touchstart', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isMobileOpen]);
+    return () => document.removeEventListener('mousedown', handlePointerDown);
+  }, []);
 
   const handleLinkClick = useCallback(
-    (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    (event: React.MouseEvent<HTMLAnchorElement>, id: string, closeSheet: boolean) => {
       const target = document.getElementById(id);
       if (!target) return;
 
       event.preventDefault();
-      const prefersReduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      target.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
+      if (closeSheet) {
+        closeMobileSheet();
+      }
       setActiveId(id);
-      setIsMobileOpen(false);
+      scrollElementIntoView(id, prefersReducedMotion);
     },
-    []
+    [closeMobileSheet, prefersReducedMotion]
   );
 
-  const activeItem = SECTIONS.find((item) => item.id === activeId) || SECTIONS[0];
-  const totalCount = String(SECTIONS.length).padStart(2, '0');
-  const ringOffset = RING_CIRCUMFERENCE * (1 - scrollProgress);
-  const progressStyle = { '--scroll-progress': scrollProgress } as React.CSSProperties;
+  const handleDockFocus = (event: React.FocusEvent<HTMLElement>) => {
+    if (event.target.matches(':focus-visible')) {
+      setIsFocusInside(true);
+    }
+  };
+
+  const handleDockBlur = (event: React.FocusEvent<HTMLElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setIsFocusInside(false);
+    }
+  };
 
   return (
-    <div ref={wrapperRef} className="section-nav-root">
-      {/* Desktop: Precision Editorial Spine Rail */}
+    <>
+      {/* ============================================================
+          DESKTOP: Unified Tactile Icon Dock + Morphing Glass Drawer
+          Icons stay pinned to the right edge so cursor never loses target
+          ============================================================ */}
       <nav
-        className="section-nav-rail"
+        ref={dockRef}
+        className={`chapter-dock ${isExpanded ? 'is-expanded' : ''} ${isPinned ? 'is-pinned' : ''}`}
         aria-label="Page sections"
         style={progressStyle}
+        data-expanded={isExpanded ? 'true' : 'false'}
+        onMouseEnter={() => {
+          if (window.matchMedia('(hover: hover)').matches) {
+            setIsHovered(true);
+          }
+        }}
+        onMouseLeave={() => setIsHovered(false)}
+        onFocus={handleDockFocus}
+        onBlur={handleDockBlur}
       >
-        <div className="section-nav-counter" aria-hidden="true">
-          <span className="section-nav-counter-current">{activeItem.index}</span>
-          <span className="section-nav-counter-sep">/</span>
-          <span className="section-nav-counter-total">{totalCount}</span>
+        {/* Vertical hairline progress rail along the dock's outer right edge */}
+        <div className="chapter-dock-progress-rail" aria-hidden="true">
+          <div className="chapter-dock-progress-fill" />
         </div>
 
-        <div className="section-nav-track-wrap">
-          <div className="section-nav-track" aria-hidden="true">
-            <div className="section-nav-progress-fill" />
+        {/* Header (unmasks smoothly when dock expands) */}
+        <div className="chapter-dock-header">
+          <div className="chapter-dock-header-meta">
+            <span className="chapter-dock-eyebrow">CHAPTERS</span>
+            <span className="chapter-dock-percent">
+              {activeItem.index}/{TOTAL_COUNT} · {percentRead}%
+            </span>
           </div>
 
-          <ul className="section-nav-list">
-            {SECTIONS.map((item) => {
+          <button
+            type="button"
+            className="chapter-dock-pin-btn"
+            onClick={() => setIsPinned((prev) => !prev)}
+            aria-pressed={isPinned}
+            aria-label={isPinned ? 'Unpin chapter menu' : 'Pin chapter menu'}
+            title={isPinned ? 'Unpin menu' : 'Pin menu open'}
+          >
+            {isPinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
+          </button>
+        </div>
+
+        {/* Horizontal progress track under header when expanded */}
+        <div className="chapter-dock-header-track" aria-hidden="true">
+          <div className="chapter-dock-header-fill" />
+        </div>
+
+        {/* Chapter rows */}
+        <LayoutGroup id="chapter-dock-indicator">
+          <ul className="chapter-dock-list">
+            {NAV_SECTIONS.map((item) => {
+              const Icon = item.icon;
               const isActive = activeId === item.id;
+
               return (
-                <li key={item.id} className="section-nav-item">
+                <li key={item.id} className="chapter-dock-item">
                   <a
                     href={`#${item.id}`}
-                    onClick={(event) => handleLinkClick(event, item.id)}
-                    className={`section-nav-link ${isActive ? 'target-current' : ''}`}
+                    onClick={(event) => handleLinkClick(event, item.id, false)}
+                    className={`chapter-dock-link ${isActive ? 'target-current' : ''}`}
                     aria-current={isActive ? 'true' : undefined}
+                    title={!isExpanded ? `${item.index} · ${item.label}` : undefined}
                   >
-                    <span className="section-nav-label-chip">
-                      <span className="section-nav-index">{item.index}</span>
-                      <span className="section-nav-label">{item.label}</span>
+                    {/* Smooth spring-gliding active background */}
+                    {isActive && (
+                      <motion.span
+                        className="chapter-dock-active-bg"
+                        layoutId={prefersReducedMotion ? undefined : 'chapter-dock-active-pill'}
+                        layoutDependency={activeId}
+                        transition={SPRING_TRANSITION}
+                        aria-hidden="true"
+                      />
+                    )}
+
+                    {/* Left-side rich metadata (unmasks as dock widens) */}
+                    <span className="chapter-dock-copy">
+                      <span className="chapter-dock-title-row">
+                        <span className="chapter-dock-title">{item.label}</span>
+                        <span className="chapter-dock-row-index">{item.index}</span>
+                      </span>
+                      <span className="chapter-dock-subtitle">{item.subtitle}</span>
                     </span>
-                    <span className="section-nav-tick-slot" aria-hidden="true">
-                      <span className="section-nav-tick" />
+
+                    {/* Right-pinned fixed icon column (stays stationary while expanding) */}
+                    <span className="chapter-dock-icon-slot" aria-hidden="true">
+                      <Icon size={16} strokeWidth={isActive ? 2.25 : 1.85} />
                     </span>
                   </a>
                 </li>
               );
             })}
           </ul>
+        </LayoutGroup>
+
+        {/* Integrated footer actions */}
+        <div className="chapter-dock-footer">
+          <button
+            type="button"
+            className="chapter-dock-action chapter-dock-top-btn"
+            onClick={() => scrollToPageTop(prefersReducedMotion)}
+            aria-label="Scroll back to top"
+            title="Back to top"
+          >
+            <span className="chapter-dock-action-copy">
+              <span>Back to top</span>
+            </span>
+            <span className="chapter-dock-icon-slot" aria-hidden="true">
+              <ArrowUp size={15} />
+            </span>
+          </button>
+
+          <a
+            href="#contact"
+            className="chapter-dock-contact-chip"
+            onClick={(event) => handleLinkClick(event, 'contact', false)}
+          >
+            <Mail size={13} aria-hidden="true" />
+            <span>Contact</span>
+          </a>
         </div>
       </nav>
 
-      {/* Mobile: Circular Progress-Ring Trigger & Frosted Sheet */}
-      {isMobileOpen && (
-        <div
-          className="section-nav-backdrop"
-          onClick={() => setIsMobileOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-
-      <div className="section-nav-mobile">
-        <button
-          ref={mobileTriggerRef}
-          type="button"
-          className="section-nav-mobile-trigger"
-          onClick={() => setIsMobileOpen((prev) => !prev)}
-          aria-expanded={isMobileOpen}
-          aria-controls="section-nav-mobile-sheet"
-          aria-label={`Section ${activeItem.index} of ${totalCount}: ${activeItem.label}. Open section menu`}
-        >
+      {/* ============================================================
+          MOBILE: Bottom-Left Progress Pill + Native <dialog> Bottom Sheet
+          Balances Meet Yoho on bottom-right with zero mid-screen clutter
+          ============================================================ */}
+      <button
+        ref={sheetTriggerRef}
+        type="button"
+        className="chapter-mobile-pill"
+        onClick={openMobileSheet}
+        aria-haspopup="dialog"
+        aria-expanded={isSheetOpen}
+        aria-controls="chapter-mobile-dialog"
+        aria-label={`${activeItem.short} section (${activeItem.index} of ${TOTAL_COUNT}). Open chapter menu`}
+      >
+        <span className="chapter-mobile-ring-wrap" aria-hidden="true">
           <svg
-            className="section-nav-ring"
-            viewBox="0 0 44 44"
-            width="44"
-            height="44"
-            aria-hidden="true"
+            className="chapter-mobile-ring"
+            viewBox="0 0 32 32"
+            width="32"
+            height="32"
           >
+            <circle className="chapter-mobile-ring-track" cx="16" cy="16" r={MINI_RING_RADIUS} />
             <circle
-              className="section-nav-ring-track"
-              cx="22"
-              cy="22"
-              r={RING_RADIUS}
-            />
-            <circle
-              className="section-nav-ring-fill"
-              cx="22"
-              cy="22"
-              r={RING_RADIUS}
-              strokeDasharray={RING_CIRCUMFERENCE}
+              className="chapter-mobile-ring-fill"
+              cx="16"
+              cy="16"
+              r={MINI_RING_RADIUS}
+              strokeDasharray={MINI_RING_CIRCUMFERENCE}
               strokeDashoffset={ringOffset}
             />
           </svg>
-          <span className="section-nav-mobile-index">{activeItem.index}</span>
-        </button>
-      </div>
+          <span className="chapter-mobile-ring-icon">
+            <ActiveIcon size={13} strokeWidth={2.2} />
+          </span>
+        </span>
 
-      {isMobileOpen && (
-        <nav
-          id="section-nav-mobile-sheet"
-          className="section-nav-sheet"
-          aria-label="Mobile page sections"
-        >
-          <div className="section-nav-sheet-header">
-            <div className="section-nav-sheet-title-row">
-              <Compass size={14} className="section-nav-sheet-icon" aria-hidden="true" />
-              <span className="section-nav-sheet-title">SECTIONS</span>
-            </div>
-            <div className="section-nav-sheet-meta">
-              <span className="section-nav-sheet-count">
-                {activeItem.index} / {totalCount}
+        <span className="chapter-mobile-label">{activeItem.short}</span>
+        <span className="chapter-mobile-count">
+          {activeItem.index}/{TOTAL_COUNT}
+        </span>
+        <ChevronUp size={14} className="chapter-mobile-chevron" aria-hidden="true" />
+      </button>
+
+      <dialog
+        ref={dialogRef}
+        id="chapter-mobile-dialog"
+        className="chapter-sheet-dialog"
+        aria-label="Jump to section"
+        onClick={(event) => {
+          if (event.target === dialogRef.current) {
+            closeMobileSheet();
+          }
+        }}
+      >
+        <nav className="chapter-sheet-panel" aria-label="Chapter menu">
+          <div className="chapter-sheet-handle" aria-hidden="true" />
+
+          <div className="chapter-sheet-header">
+            <div className="chapter-sheet-heading">
+              <span className="chapter-sheet-eyebrow">JUMP TO SECTION</span>
+              <span className="chapter-sheet-stats">
+                {activeItem.index} / {TOTAL_COUNT} · {percentRead}%
               </span>
-              <button
-                type="button"
-                className="section-nav-sheet-close"
-                onClick={() => {
-                  setIsMobileOpen(false);
-                  mobileTriggerRef.current?.focus();
-                }}
-                aria-label="Close section menu"
-              >
-                <X size={15} aria-hidden="true" />
-              </button>
             </div>
+
+            <button
+              type="button"
+              className="chapter-sheet-close"
+              onClick={closeMobileSheet}
+              aria-label="Close chapter menu"
+              autoFocus
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
           </div>
 
-          <ul className="section-nav-sheet-list">
-            {SECTIONS.map((item) => {
+          <div className="chapter-sheet-progress-track" aria-hidden="true">
+            <div
+              className="chapter-sheet-progress-fill"
+              style={{ transform: `scaleX(${scrollProgress})` }}
+            />
+          </div>
+
+          <ul className="chapter-sheet-grid">
+            {NAV_SECTIONS.map((item) => {
+              const Icon = item.icon;
               const isActive = activeId === item.id;
+
               return (
                 <li key={item.id}>
                   <a
                     href={`#${item.id}`}
-                    onClick={(event) => handleLinkClick(event, item.id)}
-                    className={`section-nav-sheet-link ${isActive ? 'target-current' : ''}`}
+                    onClick={(event) => handleLinkClick(event, item.id, true)}
+                    className={`chapter-sheet-card ${isActive ? 'target-current' : ''}`}
                     aria-current={isActive ? 'true' : undefined}
                   >
-                    <span className="section-nav-sheet-index">{item.index}</span>
-                    <span className="section-nav-sheet-label">{item.label}</span>
-                    {isActive && <span className="section-nav-sheet-dot" aria-hidden="true" />}
+                    <div className="chapter-sheet-card-top">
+                      <span className="chapter-sheet-card-icon" aria-hidden="true">
+                        <Icon size={15} strokeWidth={2.1} />
+                      </span>
+                      <span className="chapter-sheet-card-index">{item.index}</span>
+                    </div>
+                    <span className="chapter-sheet-card-title">{item.label}</span>
+                    <span className="chapter-sheet-card-subtitle">{item.subtitle}</span>
                   </a>
                 </li>
               );
             })}
           </ul>
         </nav>
-      )}
-    </div>
+      </dialog>
+    </>
   );
 };
