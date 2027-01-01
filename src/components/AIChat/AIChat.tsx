@@ -3,14 +3,10 @@ import { motion, LayoutGroup, useReducedMotion } from 'framer-motion';
 import {
   AlertCircle,
   ArrowDown,
-  Briefcase,
-  Calendar,
-  Cpu,
   Maximize2,
   Minimize2,
   RefreshCw,
   RotateCcw,
-  Shield,
   X,
 } from 'lucide-react';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -27,7 +23,6 @@ import {
   formatTimestamp,
   getStreamUrl,
   safeSessionStorage,
-  type QuickPromptItem,
 } from './chatUtils';
 import type { Message, ResizeDirection, UIAction } from './types';
 import { useWindowBounds } from './useWindowBounds';
@@ -93,19 +88,6 @@ const sanitizeRestoredMessages = (raw: unknown): Message[] | null => {
 
   return cleaned.length > 0 ? cleaned : null;
 };
-
-function renderPromptIcon(category: QuickPromptItem['category']): React.ReactNode {
-  switch (category) {
-    case 'work':
-      return <Briefcase size={13} aria-hidden="true" />;
-    case 'architecture':
-      return <Cpu size={13} aria-hidden="true" />;
-    case 'project':
-      return <Shield size={13} aria-hidden="true" />;
-    case 'schedule':
-      return <Calendar size={13} aria-hidden="true" />;
-  }
-}
 
 interface AIChatProps {
   isReady?: boolean;
@@ -716,6 +698,7 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
                 }}
               >
                 <span className="ai-chat-launcher-label">Meet Yoho</span>
+                <span className="launcher-divider" aria-hidden="true" />
                 <span className="launcher-avatar-box" aria-hidden="true">
                   <span className="launcher-yoho-wrap">
                     <img
@@ -802,6 +785,8 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
                   onPointerDown={handleHeaderPointerDown}
                   title={!isMobile ? 'Drag to move' : undefined}
                 >
+                  {!isMobile && <span className="chat-header-grip" aria-hidden="true" />}
+
                   <div className="chat-header-info">
                     <div className="agent-avatar-wrap">
                       <img
@@ -817,18 +802,20 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
                     </div>
                     <div className="chat-header-copy">
                       <div className="chat-header-title">
-                        <span id="yoho-chat-dialog-title">Yoho · AI Agent</span>
+                        <span id="yoho-chat-dialog-title">
+                          Yoho <span className="chat-header-title-sub">· AI Agent</span>
+                        </span>
                         <span className={`chat-badge ${isLoading ? 'is-streaming' : ''}`}>
                           {isLoading ? 'THINKING' : 'LIVE'}
                         </span>
                       </div>
                       <div className="chat-header-subtitle">
-                        {isLoading ? 'Streaming response...' : 'Multi-Agent RAG · Ready'}
+                        {isLoading ? 'Streaming response...' : 'Autonomous Portfolio Agent'}
                       </div>
                     </div>
                   </div>
 
-                  <div className="chat-header-actions">
+                  <div className="chat-header-actions" role="group" aria-label="Chat window controls">
                     {!isMobile && (
                       <button
                         type="button"
@@ -838,9 +825,9 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
                         aria-label={isMaximized ? 'Restore size' : 'Maximize chat'}
                       >
                         {isMaximized ? (
-                          <Minimize2 size={14} aria-hidden="true" />
+                          <Minimize2 size={13} aria-hidden="true" />
                         ) : (
-                          <Maximize2 size={14} aria-hidden="true" />
+                          <Maximize2 size={13} aria-hidden="true" />
                         )}
                       </button>
                     )}
@@ -860,6 +847,8 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
                       {confirmingReset && <span>Reset?</span>}
                     </button>
 
+                    <span className="chat-toolbar-divider" aria-hidden="true" />
+
                     <button
                       type="button"
                       onClick={() => setIsOpen(false)}
@@ -867,7 +856,7 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
                       title="Close chat (Esc)"
                       aria-label="Close chat"
                     >
-                      <X size={16} aria-hidden="true" />
+                      <X size={15} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -892,24 +881,18 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
                       />
                     ))}
 
-                    {messages.length <= 1 && !isLoading && (
+                    {messages.length <= 2 && !isLoading && (
                       <div className="chat-quick-prompts">
-                        <div className="quick-prompts-label">Try asking</div>
+                        <div className="quick-prompts-label">SUGGESTED QUESTIONS:</div>
                         <div className="quick-prompts-list">
                           {QUICK_PROMPTS.map((item) => (
                             <button
                               key={item.category}
                               type="button"
-                              className={`quick-prompt-btn prompt-${item.category}`}
+                              className="quick-prompt-btn"
                               onClick={() => void handleSend(item.prompt)}
                             >
-                              <span className="quick-prompt-icon" aria-hidden="true">
-                                {renderPromptIcon(item.category)}
-                              </span>
-                              <span className="quick-prompt-copy">
-                                <span className="quick-prompt-title">{item.label}</span>
-                                <span className="quick-prompt-preview">{item.prompt}</span>
-                              </span>
+                              {item.prompt}
                             </button>
                           ))}
                         </div>

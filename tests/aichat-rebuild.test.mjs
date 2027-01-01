@@ -124,4 +124,14 @@ describe('AIChat rebuilt architecture, security, accessibility, and UX controls'
     assert.match(chatCss, /height:\s*min\(86dvh,\s*720px\)/, 'Mobile sheet should use dynamic viewport height');
     assert.match(chatCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/, 'CSS should respect prefers-reduced-motion');
   });
+
+  it('keeps the original stacked quick-prompt list inside while upgrading the outer shell and header', () => {
+    assert.match(chatTsx, /SUGGESTED QUESTIONS:/, 'Should keep original suggested questions heading');
+    assert.doesNotMatch(chatTsx, /quick-prompt-preview/, 'Should not add boxed card previews inside the message feed');
+    assert.match(chatTsx, /chat-header-grip/, 'Desktop header should include drag grip affordance');
+    assert.match(chatTsx, /chat-toolbar-divider/, 'Header button dock should separate Close from window utilities');
+    assert.match(chatTsx, /launcher-divider/, 'Launcher should visually pair with the redesigned header');
+    assert.match(chatCss, /\.chat-header-actions\s*\{[^}]*border:/s, 'Header controls should sit inside a recessed button dock');
+    assert.match(chatCss, /\.quick-prompts-list\s*\{[^}]*flex-direction:\s*column;/s, 'Quick prompts should remain a clean single-column list');
+  });
 });

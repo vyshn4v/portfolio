@@ -72,10 +72,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
 
         <div className="chat-input-bottom-bar">
           <div className="chat-input-hint">
-            <span className="kbd-badge">Enter ↵</span>
-            <span>send</span>
-            <span className="hint-dot" aria-hidden="true">·</span>
-            <span className="hint-shift">Shift+Enter newline</span>
+            <span className="kbd-badge">Enter ↵</span> to send
           </div>
 
           {isLoading ? (
