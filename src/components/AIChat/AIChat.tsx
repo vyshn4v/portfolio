@@ -698,7 +698,6 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
                 }}
               >
                 <span className="ai-chat-launcher-label">Meet Yoho</span>
-                <span className="launcher-divider" aria-hidden="true" />
                 <span className="launcher-avatar-box" aria-hidden="true">
                   <span className="launcher-yoho-wrap">
                     <img
@@ -785,8 +784,6 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
                   onPointerDown={handleHeaderPointerDown}
                   title={!isMobile ? 'Drag to move' : undefined}
                 >
-                  {!isMobile && <span className="chat-header-grip" aria-hidden="true" />}
-
                   <div className="chat-header-info">
                     <div className="agent-avatar-wrap">
                       <img
@@ -805,9 +802,6 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
                         <span id="yoho-chat-dialog-title">
                           Yoho <span className="chat-header-title-sub">· AI Agent</span>
                         </span>
-                        <span className={`chat-badge ${isLoading ? 'is-streaming' : ''}`}>
-                          {isLoading ? 'THINKING' : 'LIVE'}
-                        </span>
                       </div>
                       <div className="chat-header-subtitle">
                         {isLoading ? 'Streaming response...' : 'Autonomous Portfolio Agent'}
@@ -815,7 +809,7 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
                     </div>
                   </div>
 
-                  <div className="chat-header-actions" role="group" aria-label="Chat window controls">
+                  <div className="chat-header-actions">
                     {!isMobile && (
                       <button
                         type="button"
@@ -825,9 +819,9 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
                         aria-label={isMaximized ? 'Restore size' : 'Maximize chat'}
                       >
                         {isMaximized ? (
-                          <Minimize2 size={13} aria-hidden="true" />
+                          <Minimize2 size={14} aria-hidden="true" />
                         ) : (
-                          <Maximize2 size={13} aria-hidden="true" />
+                          <Maximize2 size={14} aria-hidden="true" />
                         )}
                       </button>
                     )}
@@ -843,11 +837,9 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
                         confirmingReset ? 'Confirm reset conversation' : 'Reset conversation'
                       }
                     >
-                      <RotateCcw size={13} aria-hidden="true" />
+                      <RotateCcw size={14} aria-hidden="true" />
                       {confirmingReset && <span>Reset?</span>}
                     </button>
-
-                    <span className="chat-toolbar-divider" aria-hidden="true" />
 
                     <button
                       type="button"
@@ -856,7 +848,7 @@ export const AIChat: React.FC<AIChatProps> = ({ isReady = true }) => {
                       title="Close chat (Esc)"
                       aria-label="Close chat"
                     >
-                      <X size={15} aria-hidden="true" />
+                      <X size={16} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
