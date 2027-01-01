@@ -7,25 +7,35 @@
 }
 
 .contact-panel {
-  background-color: var(--color-ink);
-  color: var(--color-bg);
+  background-color: var(--color-surface-dark);
+  background-image:
+    radial-gradient(circle at 92% 8% var(--in-oklab), rgba(var(--color-orange-rgb), 0.16), transparent 44%),
+    radial-gradient(circle at 12% 96% var(--in-oklab), rgba(var(--color-teal-rgb), 0.14), transparent 42%);
+  color: var(--color-ink-on-dark);
+  border: 1px solid var(--color-surface-dark-border);
   border-radius: 8px;
   padding: clamp(32px, 5vw, 64px);
   position: relative;
   overflow: hidden;
-  box-shadow: 0 20px 50px rgba(13, 35, 34, 0.12);
+  isolation: isolate;
+  box-shadow: 0 24px 60px rgba(var(--color-shadow-rgb), 0.16);
 }
 
-/* Restrained Orange Organic Accent Shape inside dark panel */
+.contact-panel ::selection {
+  background-color: var(--color-orange-warm);
+  color: var(--color-surface-dark);
+}
+
+/* Subtle ambient accent shape inside dark panel */
 .contact-organic-shape {
   position: absolute;
-  top: -80px;
-  right: -60px;
-  width: 480px;
-  height: 480px;
+  top: -120px;
+  right: -90px;
+  width: 440px;
+  height: 440px;
   pointer-events: none;
-  opacity: 0.22;
-  filter: blur(20px);
+  opacity: 0.11;
+  filter: blur(56px);
   z-index: 1;
 }
 
@@ -60,7 +70,7 @@
   letter-spacing: -0.04em;
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--color-bg);
+  color: var(--color-ink-on-dark);
   max-width: 900px;
 }
 
@@ -71,7 +81,7 @@
   align-items: start;
   gap: clamp(28px, 4vw, 56px);
   padding-top: 24px;
-  border-top: 1px solid rgba(247, 246, 240, 0.15);
+  border-top: 1px solid rgba(var(--color-bg-rgb), 0.12);
 }
 
 .contact-primary-channels {
@@ -92,14 +102,14 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-beige);
+  color: var(--color-ink-on-dark-muted);
 }
 
 .channel-action-link {
   font-family: var(--font-display);
   font-size: clamp(18px, 2.4vw, 32px);
   font-weight: 700;
-  color: var(--color-bg);
+  color: var(--color-ink-on-dark);
   letter-spacing: -0.03em;
   display: inline-flex;
   align-items: center;
@@ -138,14 +148,14 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 18px;
-  background: rgba(247, 246, 240, 0.04);
-  border: 1px solid rgba(247, 246, 240, 0.1);
-  border-radius: 4px;
+  background: rgba(var(--color-bg-rgb), 0.04);
+  border: 1px solid var(--color-surface-dark-border);
+  border-radius: 6px;
   transition: all var(--duration-fast) var(--ease-micro);
 }
 
 .profile-link-card.active:hover {
-  background: rgba(247, 246, 240, 0.08);
+  background: rgba(var(--color-bg-rgb), 0.08);
   border-color: var(--color-orange-warm);
 }
 
@@ -156,7 +166,7 @@
   font-family: var(--font-display);
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-bg);
+  color: var(--color-ink-on-dark);
 }
 
 .pending-pill {
@@ -167,9 +177,9 @@
   text-transform: uppercase;
   padding: 4px 10px;
   border-radius: 999px;
-  background-color: rgba(230, 165, 77, 0.15);
+  background-color: rgba(var(--color-orange-warm-rgb), 0.14);
   color: var(--color-orange-warm);
-  border: 1px dashed rgba(230, 165, 77, 0.4);
+  border: 1px dashed rgba(var(--color-orange-warm-rgb), 0.45);
 }
 
 .active-pill-tag {
@@ -180,9 +190,9 @@
   text-transform: uppercase;
   padding: 4px 10px;
   border-radius: 999px;
-  background-color: rgba(47, 105, 100, 0.4);
-  color: #A7F3D0;
-  border: 1px solid rgba(167, 243, 208, 0.25);
+  background-color: rgba(var(--color-teal-rgb), 0.22);
+  color: var(--color-teal-light);
+  border: 1px solid rgba(var(--color-teal-light-rgb), 0.35);
 }
 
 /* Responsive */

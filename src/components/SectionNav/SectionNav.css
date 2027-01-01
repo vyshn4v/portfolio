@@ -1,300 +1,362 @@
-.quick-nav-wrapper {
+/* ============================================================
+   DESKTOP: Minimal Floating Dot Rail (boxless, serene, 1-click)
+   ============================================================ */
+.section-dots {
   position: fixed;
-  right: 18px;
+  right: 14px;
   top: 50%;
   transform: translateY(-50%);
   z-index: var(--z-nav);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   user-select: none;
 }
 
-/* Backdrop for Mobile */
-.quick-nav-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: calc(var(--z-nav) - 1);
-  background: rgba(15, 37, 36, 0.25);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+/* Hairline vertical scroll-progress thread behind dots */
+.section-dots-thread {
+  position: absolute;
+  top: 22px;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1px;
+  background-color: var(--color-border-subtle);
+  overflow: hidden;
+  pointer-events: none;
 }
 
-/* ============================================================
-   COMPACT STATE (While Surfing): Vertical Pill with Vertical Name
-   ============================================================ */
-.quick-nav-pill-vertical {
+.section-dots-thread-fill {
+  width: 100%;
+  height: 100%;
+  background-color: var(--color-orange);
+  transform-origin: 50% 0;
+  transform: scaleY(var(--scroll-progress, 0));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes sectionDotsScrollFill {
+      from {
+        transform: scaleY(0);
+      }
+      to {
+        transform: scaleY(1);
+      }
+    }
+
+    .section-dots-thread-fill {
+      animation: sectionDotsScrollFill auto linear;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+.section-dots-list {
+  scroll-target-group: auto;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
-  padding: 12px 6px 14px 6px;
-  border-radius: 999px;
-  background: rgba(247, 246, 240, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(198, 190, 165, 0.55);
-  box-shadow: 0 4px 18px rgba(15, 37, 36, 0.08);
-  cursor: pointer;
-  transition: all var(--duration-fast) var(--ease-micro);
-  width: 28px;
-  box-sizing: border-box;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.quick-nav-pill-vertical:hover {
-  background: rgba(247, 246, 240, 0.98);
-  border-color: var(--color-orange);
-  box-shadow: 0 6px 22px rgba(215, 114, 12, 0.16);
-  transform: translateX(-3px);
-}
-
-.quick-nav-pill-vertical:focus-visible {
-  outline: 2px solid var(--color-orange);
-  outline-offset: 2px;
-}
-
-.pill-dot-wrap {
+.section-dots-link {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2px 0;
-}
-
-.pill-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: var(--color-orange);
-  box-shadow: 0 0 6px rgba(215, 114, 12, 0.7);
-}
-
-.pill-vertical-index {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--color-ink);
-  letter-spacing: 0.02em;
-  line-height: 1;
-}
-
-.pill-vertical-divider {
-  width: 12px;
-  height: 1px;
-  background-color: rgba(198, 190, 165, 0.6);
-  margin: 1px 0;
-}
-
-.pill-vertical-label {
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  font-family: var(--font-display);
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--color-ink-light);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  line-height: 1;
-  padding-top: 2px;
-}
-
-/* ============================================================
-   EXPANDED STATE (On Hover or Tap): Full section-wise card
-   ============================================================ */
-.quick-nav-card {
-  width: 220px;
-  background: rgba(247, 246, 240, 0.97);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1.5px solid rgba(198, 190, 165, 0.65);
-  border-radius: 16px;
-  padding: 12px;
-  box-shadow: 0 16px 42px rgba(15, 37, 36, 0.16);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* Card Header */
-.card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 4px 8px 4px;
-  border-bottom: 1px solid rgba(198, 190, 165, 0.35);
-}
-
-.card-header-left {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.card-header-icon {
-  color: var(--color-orange);
-}
-
-.card-header-title {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--color-ink-muted);
-  text-transform: uppercase;
-}
-
-.card-header-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.card-header-count {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--color-teal);
-  letter-spacing: 0.04em;
-}
-
-.card-close-btn {
-  display: none;
-  background: none;
-  border: none;
-  padding: 2px;
-  cursor: pointer;
-  color: var(--color-ink-muted);
-  border-radius: 4px;
-  line-height: 1;
-}
-
-.card-close-btn:hover {
-  color: var(--color-ink);
-}
-
-/* Section Buttons List */
-.card-buttons-list {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.card-section-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 7px 10px;
-  border-radius: 8px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-  transition: all var(--duration-fast) var(--ease-micro);
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  text-decoration: none;
+  border-radius: 999px;
   outline: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.card-section-btn:hover {
-  background: rgba(15, 37, 36, 0.05);
-  transform: translateX(-2px);
+.section-dots-link:focus-visible {
+  outline: 2px solid var(--color-orange-text);
+  outline-offset: 1px;
 }
 
-.card-section-btn:focus-visible {
-  outline: 2px solid var(--color-orange);
+/* Dot marker morphs into a sleek vertical pill on active section */
+.section-dots-marker {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--color-border-strong);
+  transition:
+    width 200ms var(--ease-out),
+    height 200ms var(--ease-out),
+    background-color 180ms var(--ease-micro),
+    transform 180ms var(--ease-out);
+}
+
+.section-dots-link:hover .section-dots-marker {
+  background-color: var(--color-ink);
+  transform: scale(1.25);
+}
+
+.section-dots-link:is(:target-current, .target-current) .section-dots-marker {
+  width: 6px;
+  height: 20px;
+  background-color: var(--color-orange);
+  transform: none;
+}
+
+/* Single minimal tooltip pill — appears only for the hovered or focused dot */
+.section-dots-tooltip {
+  position: absolute;
+  right: 35px;
+  top: 50%;
+  transform: translateY(-50%) translateX(6px);
+  padding: 5px 10px;
+  border-radius: 8px;
+  background-color: var(--color-surface-dark);
+  color: var(--color-ink-on-dark);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(var(--color-shadow-rgb), 0.16);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 160ms var(--ease-micro),
+    transform 180ms var(--ease-out);
+}
+
+.section-dots-link:hover .section-dots-tooltip,
+.section-dots-link:focus-visible .section-dots-tooltip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* ============================================================
+   MOBILE: Minimal Bottom-Left Chip + Clean <dialog> List Sheet
+   ============================================================ */
+.section-mobile-chip {
+  display: none;
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: calc(var(--z-chat) - 1);
+  max-width: calc(100vw - 180px);
+  min-block-size: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(var(--color-bg-rgb), 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 4px 16px rgba(var(--color-shadow-rgb), 0.08);
+  align-items: center;
+  gap: 8px;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.section-mobile-chip:focus-visible {
+  outline: 2px solid var(--color-orange-text);
   outline-offset: 2px;
 }
 
-.btn-left {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.btn-index {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--color-ink-muted);
-  letter-spacing: 0.04em;
-}
-
-.btn-label {
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-ink-light);
-  letter-spacing: -0.01em;
-}
-
-/* Hover Arrow */
-.btn-hover-arrow {
-  color: var(--color-ink-muted);
-  opacity: 0;
-  transform: translateX(-4px);
-  transition: all var(--duration-fast) var(--ease-micro);
-}
-
-.card-section-btn:hover .btn-hover-arrow {
-  opacity: 1;
-  transform: translateX(0);
-  color: var(--color-orange);
-}
-
-/* Active Button State */
-.card-section-btn.btn-active {
-  background: var(--color-ink);
-}
-
-.card-section-btn.btn-active .btn-index {
-  color: var(--color-orange-warm);
-}
-
-.card-section-btn.btn-active .btn-label {
-  color: var(--color-bg);
-  font-weight: 600;
-}
-
-.btn-active-indicator {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.active-dot {
+.section-mobile-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background-color: var(--color-orange);
-  box-shadow: 0 0 6px rgba(215, 114, 12, 0.8);
+  flex-shrink: 0;
 }
 
-/* Mobile Responsive Optimizations */
-@media (max-width: 768px) {
-  .quick-nav-wrapper {
-    right: 8px;
+.section-mobile-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Native top-layer modal bottom sheet */
+.section-mobile-dialog {
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 80dvh;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+}
+
+.section-mobile-dialog::backdrop {
+  background: rgba(var(--color-surface-dark-rgb), 0.36);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.section-mobile-sheet {
+  background: rgba(var(--color-bg-rgb), 0.98);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-top: 1px solid var(--color-border-subtle);
+  border-radius: 20px 20px 0 0;
+  padding: 10px 20px max(22px, env(safe-area-inset-bottom, 22px)) 20px;
+  box-shadow: 0 -12px 36px rgba(var(--color-shadow-rgb), 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 78dvh;
+  overflow-y: auto;
+}
+
+.section-mobile-handle {
+  width: 34px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-border);
+  margin: 0 auto 4px auto;
+}
+
+.section-mobile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.section-mobile-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.section-mobile-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--color-ink-muted);
+  background: transparent;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.section-mobile-close:hover {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.section-mobile-close:focus-visible {
+  outline: 2px solid var(--color-orange-text);
+  outline-offset: 2px;
+}
+
+.section-mobile-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section-mobile-list li:not(:last-child) .section-mobile-link {
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.section-mobile-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-block-size: 46px;
+  padding: 0 4px;
+  text-decoration: none;
+  color: var(--color-ink-light);
+  transition: color var(--duration-fast) var(--ease-micro);
+}
+
+.section-mobile-link:focus-visible {
+  outline: 2px solid var(--color-orange-text);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+.section-mobile-index {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+}
+
+.section-mobile-label {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 500;
+  flex: 1;
+}
+
+.section-mobile-link:is(:target-current, .target-current) .section-mobile-index {
+  color: var(--color-orange-text);
+}
+
+.section-mobile-link:is(:target-current, .target-current) .section-mobile-label {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.section-mobile-active-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--color-orange);
+  flex-shrink: 0;
+}
+
+/* Breakpoint & pointer switch: use labeled chip + sheet on narrow screens and touch-only devices above 900px */
+@media (max-width: 900px), (hover: none), (pointer: coarse) {
+  .section-dots {
+    display: none;
   }
 
-  .quick-nav-pill-vertical {
-    width: 24px;
-    padding: 10px 4px 12px 4px;
-  }
-
-  .pill-vertical-index {
-    font-size: 9px;
-  }
-
-  .pill-vertical-label {
-    font-size: 9px;
-    letter-spacing: 0.12em;
-  }
-
-  .quick-nav-card {
-    width: 200px;
-    padding: 10px;
-  }
-
-  .card-close-btn {
+  .section-mobile-chip {
     display: inline-flex;
   }
+}
 
-  .card-section-btn {
-    padding: 8px 8px;
+/* Reduced motion & Forced Colors Mode */
+@media (prefers-reduced-motion: reduce) {
+  .section-dots-marker,
+  .section-dots-tooltip,
+  .section-mobile-link {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .section-dots-link:is(:target-current, .target-current) .section-dots-marker,
+  .section-mobile-dot,
+  .section-mobile-active-dot {
+    background-color: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .section-mobile-chip,
+  .section-mobile-sheet {
+    border-color: ButtonText;
   }
 }

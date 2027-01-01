@@ -92,7 +92,7 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
                   style={{ width: `${progress}%` }}
                 />
               </div>
-              <span className="eyebrow" style={{ color: 'var(--color-beige)' }}>
+              <span className="eyebrow" style={{ color: 'var(--color-ink-on-dark-muted)' }}>
                 INITIALIZING WORKSPACE
               </span>
             </div>

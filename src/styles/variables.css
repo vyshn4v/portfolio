@@ -2,21 +2,75 @@
   /* Color Scheme declaration per modern-web-guidance */
   color-scheme: light;
 
-  /* Color Tokens matching design reference */
-  --color-bg: #F7F6F0;
-  --color-bg-subtle: #EDECE4;
-  --color-ink: #0F2524;
-  --color-ink-light: rgba(15, 37, 36, 0.72);
-  --color-ink-muted: rgba(15, 37, 36, 0.65);
-  --color-teal-dark: #204E4A;
-  --color-teal: #2F6964;
-  --color-green: #738F8A;
-  --color-orange: #D7720C;
-  --color-orange-text: #A84805;
-  --color-orange-warm: #E6A54D;
-  --color-beige: #C6BEA5;
-  --color-rust: #AE4818;
+  /* Gradient interpolation helper (progressive enhancement per visual-effects guide) */
+  --in-oklab: ;
+
+  /* Tier 1 & 2: Base Canvas & Cool Architectural Slate Neutrals */
+  --color-bg: #FFFFFF;
+  --color-bg-rgb: 255, 255, 255;
+  --color-bg-subtle: #F5F5F5;
   --color-white: #FFFFFF;
+  --color-surface: #F4F6F8;
+  --color-surface-hover: #E9EEF4;
+  --color-border-subtle: #E2E8F0;
+  --color-border: #CBD5E1;
+  --color-border-strong: #64748B;
+  --color-beige: #CBD5E1;
+
+  /* Light-Surface Text Hierarchy (all AA+ on #FFFFFF and #F4F6F8) */
+  --color-ink: #0F172A;
+  --color-ink-rgb: 15, 23, 42;
+  --color-ink-light: #475569;
+  --color-ink-muted: #526071;
+  --color-shadow-rgb: 15, 23, 42;
+
+  /* Unified Dark Panel Surfaces (Contact, Architecture Diagrams, Chat Header, Preloader) */
+  --color-surface-dark: #0B1220;
+  --color-surface-dark-rgb: 11, 18, 32;
+  --color-surface-dark-elevated: #111B2E;
+  --color-surface-dark-border: rgba(148, 163, 184, 0.22);
+  --color-ink-on-dark: #F8FAFC;
+  --color-ink-on-dark-muted: #94A3B8;
+
+  /* Secondary Brand Accent: Crisp Deep Teal (pairs with dark slate & signal orange) */
+  --color-teal-dark: #0F766E;
+  --color-teal: #0D9488;
+  --color-teal-rgb: 13, 148, 136;
+  --color-teal-soft: #F0FDFA;
+  --color-teal-border: rgba(13, 148, 136, 0.28);
+  --color-teal-light: #2DD4BF;
+  --color-teal-light-rgb: 45, 212, 191;
+  --color-green: #94A3B8;
+
+  /* Primary Brand Accent: Signal Orange (harmonized with Vyshnav PC logo mark) */
+  --color-orange: #EA580C;
+  --color-orange-rgb: 234, 88, 12;
+  --color-orange-text: #C2410C;
+  --color-orange-hover: #9A3412;
+  --color-orange-soft: #FFF7ED;
+  --color-selection-bg: #FED7AA;
+  --color-orange-border: rgba(234, 88, 12, 0.28);
+  --color-orange-warm: #FB923C;
+  --color-orange-warm-rgb: 251, 146, 60;
+  --color-rust: #9A3412;
+  --color-rust-soft: #FFF1EB;
+
+  /* Semantic Status Tokens */
+  --color-success: #059669;
+  --color-success-rgb: 16, 185, 129;
+  --color-success-dot: #22C55E;
+  --color-success-text: #047857;
+  --color-success-soft: #ECFDF5;
+  --color-success-on-dark: #34D399;
+  --color-danger: #BE123C;
+  --color-danger-bg: #FEF2F2;
+  --color-danger-border: #FCA5A5;
+  --color-danger-text: #B91C1C;
+
+  /* Mock Browser Window Controls */
+  --color-window-red: #EF4444;
+  --color-window-yellow: #F59E0B;
+  --color-window-green: #22C55E;
 
   /* Typography Stacks */
   --font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -43,8 +97,8 @@
   --section-padding-y: clamp(70px, 9vw, 140px);
 
   /* Scrollbar Theme Tokens */
-  --scrollbar-thumb: rgba(15, 37, 36, 0.28);
-  --scrollbar-thumb-hover: rgba(15, 37, 36, 0.48);
+  --scrollbar-thumb: rgba(15, 23, 42, 0.24);
+  --scrollbar-thumb-hover: rgba(15, 23, 42, 0.44);
   --scrollbar-track: transparent;
 
   /* Transitions & Motion */
@@ -63,4 +117,10 @@
   --z-content: 10;
   --z-blob: 1;
   --z-bg: 0;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
 }

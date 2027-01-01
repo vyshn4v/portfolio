@@ -80,12 +80,12 @@ export const Blob: React.FC<BlobProps> = ({ delay = 1.8 }) => {
             />
           </filter>
 
-          {/* Deep Teal Acrylic Paint Gradient matching image reference */}
+          {/* Deep Teal Acrylic Paint Gradient using theme tokens */}
           <linearGradient id="tealPaintGrad" x1="100%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#1C4542" />
-            <stop offset="35%" stopColor="#255C57" />
-            <stop offset="70%" stopColor="#2F6D68" />
-            <stop offset="100%" stopColor="#3B7D77" />
+            <stop offset="0%" stopColor="var(--color-surface-dark)" />
+            <stop offset="35%" stopColor="var(--color-ink)" />
+            <stop offset="70%" stopColor="var(--color-teal-dark)" />
+            <stop offset="100%" stopColor="var(--color-teal)" />
           </linearGradient>
 
           {/* Warm Accent Under-stroke Gradient */}
@@ -148,7 +148,7 @@ export const Blob: React.FC<BlobProps> = ({ delay = 1.8 }) => {
                  L 550,130 
                  L 470,215 
                  Z"
-              fill="#22534F"
+              fill="var(--color-teal-dark)"
               opacity="0.92"
             />
 
@@ -161,7 +161,7 @@ export const Blob: React.FC<BlobProps> = ({ delay = 1.8 }) => {
                  L 220,320 
                  L 150,420 
                  Z"
-              fill="#1D4744"
+              fill="var(--color-ink)"
               opacity="0.85"
             />
           </g>
@@ -174,7 +174,7 @@ export const Blob: React.FC<BlobProps> = ({ delay = 1.8 }) => {
                  M 545,80 L 610,50 
                  M 560,110 L 620,85 
                  M 515,140 L 575,100"
-              stroke="#255C57"
+              stroke="var(--color-teal)"
               strokeWidth="4"
               strokeLinecap="square"
             />
@@ -185,7 +185,7 @@ export const Blob: React.FC<BlobProps> = ({ delay = 1.8 }) => {
                  M 195,535 L 140,590 
                  M 225,550 L 175,605 
                  M 150,470 L 95,520"
-              stroke="#204E4A"
+              stroke="var(--color-teal-dark)"
               strokeWidth="4.5"
               strokeLinecap="square"
             />
@@ -204,16 +204,16 @@ export const Blob: React.FC<BlobProps> = ({ delay = 1.8 }) => {
           {/* --- LAYER 4: Authentic Paint Splatter Droplets (Orbiting the stroke) --- */}
           <g opacity="0.9">
             {/* Upper spray droplets */}
-            <circle cx="585" cy="40" r="5.5" fill="#255C57" />
-            <circle cx="610" cy="70" r="3.5" fill="#1C4542" />
+            <circle cx="585" cy="40" r="5.5" fill="var(--color-teal)" />
+            <circle cx="610" cy="70" r="3.5" fill="var(--color-ink)" />
             <circle cx="540" cy="30" r="4" fill="var(--color-orange)" />
-            <circle cx="490" cy="50" r="3" fill="#2F6D68" />
+            <circle cx="490" cy="50" r="3" fill="var(--color-teal-light)" />
 
             {/* Lower spray droplets */}
-            <circle cx="105" cy="545" r="5" fill="#255C57" />
-            <circle cx="130" cy="580" r="3.5" fill="#1C4542" />
+            <circle cx="105" cy="545" r="5" fill="var(--color-teal)" />
+            <circle cx="130" cy="580" r="3.5" fill="var(--color-ink)" />
             <circle cx="85" cy="500" r="4" fill="var(--color-orange)" />
-            <circle cx="150" cy="615" r="3" fill="#2F6D68" />
+            <circle cx="150" cy="615" r="3" fill="var(--color-teal-light)" />
           </g>
         </g>
       </svg>

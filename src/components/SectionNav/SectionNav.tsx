@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Compass, ArrowRight, X } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
+import { useScrollProgress } from '../../hooks/useScrollProgress';
 import './SectionNav.css';
 
 interface SectionItem {
@@ -10,8 +10,8 @@ interface SectionItem {
   index: string;
 }
 
-const sections: SectionItem[] = [
-  { id: 'hero', label: 'Overview', short: 'Hero', index: '01' },
+const SECTIONS: SectionItem[] = [
+  { id: 'hero', label: 'Overview', short: 'Intro', index: '01' },
   { id: 'about', label: 'About', short: 'About', index: '02' },
   { id: 'experience', label: 'Experience', short: 'Roles', index: '03' },
   { id: 'projects', label: 'Featured Work', short: 'Work', index: '04' },
@@ -21,197 +21,218 @@ const sections: SectionItem[] = [
   { id: 'contact', label: 'Get in Touch', short: 'Contact', index: '08' },
 ];
 
+/**
+ * Scrolls to a target section while respecting reduced-motion preferences.
+ */
+function scrollToSection(id: string): void {
+  const target = document.getElementById(id);
+  if (!target) return;
+
+  const prefersReduced =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
+}
+
 export const SectionNav: React.FC = () => {
-  const [activeId, setActiveId] = useState<string>('hero');
-  const [isOpen, setIsOpen] = useState<boolean>(false);
-  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [activeId, setActiveId] = useState<string>(SECTIONS[0].id);
+  const [isSheetOpen, setIsSheetOpen] = useState<boolean>(false);
+  const scrollProgress = useScrollProgress();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
+  const activeItem = SECTIONS.find((item) => item.id === activeId) || SECTIONS[0];
+  const progressStyle = { '--scroll-progress': scrollProgress } as React.CSSProperties;
+
+  // Keep active section synchronized with scroll position (clamped to final section at bottom)
   useEffect(() => {
-    const handleScroll = () => {
-      const scrollPosition = window.scrollY + window.innerHeight * 0.35;
+    const updateActive = () => {
+      const totalHeight = document.documentElement.scrollHeight;
+      if (window.innerHeight + window.scrollY >= totalHeight - 4) {
+        setActiveId(SECTIONS[SECTIONS.length - 1].id);
+        return;
+      }
 
-      for (let i = sections.length - 1; i >= 0; i--) {
-        const el = document.getElementById(sections[i].id);
-        if (el) {
-          if (scrollPosition >= el.offsetTop) {
-            setActiveId(sections[i].id);
-            break;
-          }
+      const probeY = window.scrollY + window.innerHeight * 0.35;
+      let nextId = SECTIONS[0].id;
+
+      for (let i = SECTIONS.length - 1; i >= 0; i--) {
+        const target = document.getElementById(SECTIONS[i].id);
+        if (target && probeY >= target.offsetTop) {
+          nextId = SECTIONS[i].id;
+          break;
         }
       }
+
+      setActiveId(nextId);
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', updateActive, { passive: true });
+    updateActive();
+    return () => window.removeEventListener('scroll', updateActive);
   }, []);
 
-  // Close menu when tapping/clicking outside
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
+  const openSheet = useCallback(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    try {
+      if (typeof dialog.showModal === 'function' && !dialog.open) {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
       }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('touchstart', handleClickOutside);
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('touchstart', handleClickOutside);
-    };
+      setIsSheetOpen(true);
+    } catch {
+      setIsSheetOpen(false);
+    }
   }, []);
 
-  const handleMouseEnter = () => {
-    if (window.matchMedia('(hover: hover)').matches) {
-      setIsOpen(true);
+  const closeSheet = useCallback(() => {
+    const dialog = dialogRef.current;
+    if (dialog && dialog.open) {
+      try {
+        dialog.close();
+      } catch {
+        dialog.removeAttribute('open');
+      }
     }
-  };
+    setIsSheetOpen(false);
+  }, []);
 
-  const handleMouseLeave = () => {
-    if (window.matchMedia('(hover: hover)').matches) {
-      setIsOpen(false);
-    }
-  };
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
 
-  const handlePillClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setIsOpen((prev) => !prev);
-  };
+    const handleClose = () => {
+      setIsSheetOpen(false);
+      triggerRef.current?.focus();
+    };
 
-  const handlePillKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      e.stopPropagation();
-      setIsOpen((prev) => !prev);
-    }
-  };
+    dialog.addEventListener('close', handleClose);
+    return () => dialog.removeEventListener('close', handleClose);
+  }, []);
 
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-    setIsOpen(false);
-  };
+  const handleLinkClick = useCallback(
+    (event: React.MouseEvent<HTMLAnchorElement>, id: string, shouldCloseSheet: boolean) => {
+      if (
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey ||
+        event.button !== 0
+      ) {
+        return;
+      }
+      if (!document.getElementById(id)) return;
 
-  const activeIndex = sections.findIndex((s) => s.id === activeId);
-  const activeItem = sections[activeIndex] || sections[0];
+      event.preventDefault();
+      if (shouldCloseSheet) closeSheet();
+      setActiveId(id);
+      scrollToSection(id);
+    },
+    [closeSheet]
+  );
 
   return (
     <>
-      {/* Mobile Dim Backdrop when Card is Open */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            className="quick-nav-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsOpen(false)}
-            aria-hidden="true"
-          />
-        )}
-      </AnimatePresence>
-
-      <aside
-        ref={wrapperRef}
-        className="quick-nav-wrapper"
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        aria-label="Quick section navigator"
+      {/* Desktop: Minimal floating dot rail (no box, no extra chrome) */}
+      <nav
+        className="section-dots"
+        aria-label="Page sections"
+        style={progressStyle}
       >
-        <AnimatePresence initial={false} mode="wait">
-          {!isOpen ? (
-            /* ============================================================
-               COMPACT STATE: Vertical Pill with Vertical Name (Tap or Hover)
-               ============================================================ */
-            <motion.div
-              key="compact"
-              onClick={handlePillClick}
-              onKeyDown={handlePillKeyDown}
-              className="quick-nav-pill-vertical"
-              initial={{ opacity: 0, scale: 0.94, x: 8 }}
-              animate={{ opacity: 1, scale: 1, x: 0 }}
-              exit={{ opacity: 0, scale: 0.94, x: 8 }}
-              transition={{ duration: 0.18 }}
-              role="button"
-              tabIndex={0}
-              aria-label={`Current section: ${activeItem.label}. Tap to navigate.`}
-            >
-              <div className="pill-dot-wrap">
-                <span className="pill-dot" />
-              </div>
-              <span className="pill-vertical-index">{activeItem.index}</span>
-              <span className="pill-vertical-divider" />
-              <span className="pill-vertical-label">{activeItem.short}</span>
-            </motion.div>
-          ) : (
-            /* ============================================================
-               EXPANDED STATE: Full Section Navigation Card
-               ============================================================ */
-            <motion.div
-              key="expanded"
-              className="quick-nav-card"
-              initial={{ opacity: 0, scale: 0.96, x: 10 }}
-              animate={{ opacity: 1, scale: 1, x: 0 }}
-              exit={{ opacity: 0, scale: 0.96, x: 10 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            >
-              {/* Header */}
-              <div className="card-header">
-                <div className="card-header-left">
-                  <Compass size={14} className="card-header-icon" />
-                  <span className="card-header-title">SECTIONS</span>
-                </div>
-                <div className="card-header-right">
-                  <span className="card-header-count">
-                    {activeItem.index} / 08
+        <div className="section-dots-thread" aria-hidden="true">
+          <div className="section-dots-thread-fill" />
+        </div>
+
+        <ul className="section-dots-list">
+          {SECTIONS.map((item) => {
+            const isActive = activeId === item.id;
+            return (
+              <li key={item.id} className="section-dots-item">
+                <a
+                  href={`#${item.id}`}
+                  onClick={(event) => handleLinkClick(event, item.id, false)}
+                  className={`section-dots-link ${isActive ? 'target-current' : ''}`}
+                  aria-current={isActive ? 'true' : undefined}
+                  aria-label={item.label}
+                >
+                  <span className="section-dots-tooltip" aria-hidden="true">
+                    {item.label}
                   </span>
-                  <button
-                    onClick={() => setIsOpen(false)}
-                    className="card-close-btn"
-                    aria-label="Close section menu"
+                  <span className="section-dots-marker" aria-hidden="true" />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      {/* Mobile: Minimal bottom-left active section chip */}
+      <button
+        ref={triggerRef}
+        type="button"
+        className="section-mobile-chip"
+        onClick={openSheet}
+        aria-haspopup="dialog"
+        aria-expanded={isSheetOpen}
+        aria-controls="section-mobile-dialog"
+        aria-label={`${activeItem.label}. Open section menu`}
+      >
+        <span className="section-mobile-dot" aria-hidden="true" />
+        <span className="section-mobile-text">{activeItem.short}</span>
+      </button>
+
+      {/* Mobile: Clean native <dialog> bottom sheet */}
+      <dialog
+        ref={dialogRef}
+        id="section-mobile-dialog"
+        className="section-mobile-dialog"
+        aria-label="Sections"
+        onClick={(event) => {
+          if (event.target === dialogRef.current) {
+            closeSheet();
+          }
+        }}
+      >
+        <nav className="section-mobile-sheet" aria-label="Section menu">
+          <div className="section-mobile-handle" aria-hidden="true" />
+
+          <div className="section-mobile-header">
+            <span className="section-mobile-title">Sections</span>
+            <button
+              type="button"
+              className="section-mobile-close"
+              onClick={closeSheet}
+              aria-label="Close section menu"
+              autoFocus
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+
+          <ul className="section-mobile-list">
+            {SECTIONS.map((item) => {
+              const isActive = activeId === item.id;
+              return (
+                <li key={item.id}>
+                  <a
+                    href={`#${item.id}`}
+                    onClick={(event) => handleLinkClick(event, item.id, true)}
+                    className={`section-mobile-link ${isActive ? 'target-current' : ''}`}
+                    aria-current={isActive ? 'true' : undefined}
                   >
-                    <X size={14} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Section Buttons List */}
-              <div className="card-buttons-list">
-                {sections.map((item) => {
-                  const isActive = activeId === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => scrollToSection(item.id)}
-                      className={`card-section-btn ${isActive ? 'btn-active' : ''}`}
-                      aria-label={`Navigate to ${item.label}`}
-                      aria-current={isActive ? 'true' : undefined}
-                    >
-                      <div className="btn-left">
-                        <span className="btn-index">{item.index}</span>
-                        <span className="btn-label">{item.label}</span>
-                      </div>
-
-                      {isActive ? (
-                        <span className="btn-active-indicator">
-                          <span className="active-dot" />
-                        </span>
-                      ) : (
-                        <ArrowRight size={12} className="btn-hover-arrow" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </aside>
+                    <span className="section-mobile-index">{item.index}</span>
+                    <span className="section-mobile-label">{item.label}</span>
+                    {isActive && <span className="section-mobile-active-dot" aria-hidden="true" />}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </dialog>
     </>
   );
 };

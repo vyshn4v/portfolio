@@ -5,8 +5,8 @@
 .schedule-form-card {
   margin-top: 12px;
   padding: 14px 16px;
-  background: rgba(15, 37, 36, 0.05);
-  border: 1px solid rgba(15, 37, 36, 0.12);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--chat-inner-radius, 10px);
   display: flex;
   flex-direction: column;
@@ -16,8 +16,8 @@
 }
 
 .schedule-form-card.is-confirmed {
-  background: rgba(16, 185, 129, 0.06);
-  border-color: rgba(16, 185, 129, 0.3);
+  background: var(--color-success-soft);
+  border-color: rgba(var(--color-success-rgb), 0.35);
 }
 
 .schedule-form-header {
@@ -30,8 +30,8 @@
   width: 28px;
   height: 28px;
   border-radius: var(--chat-control-radius, 8px);
-  background: rgba(215, 114, 12, 0.14);
-  color: var(--color-orange);
+  background: var(--color-orange-soft);
+  color: var(--color-orange-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -40,16 +40,16 @@
 }
 
 .schedule-form-card.is-confirmed .schedule-form-icon-wrap {
-  background: rgba(16, 185, 129, 0.15);
-  color: #10B981;
+  background: rgba(var(--color-success-rgb), 0.16);
+  color: var(--color-success-text);
 }
 
 .schedule-icon-calendar {
-  color: var(--color-orange);
+  color: var(--color-orange-text);
 }
 
 .schedule-icon-confirmed {
-  color: #10B981;
+  color: var(--color-success-text);
 }
 
 .schedule-form-titles {
@@ -71,7 +71,7 @@
   margin: 0;
   font-size: 11.5px;
   line-height: 1.4;
-  color: rgba(15, 37, 36, 0.72);
+  color: var(--color-ink-light);
 }
 
 /* ============================================================
@@ -100,7 +100,7 @@
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 600;
-  color: rgba(15, 37, 36, 0.7);
+  color: var(--color-ink-light);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   display: flex;
@@ -109,7 +109,7 @@
 }
 
 .required-star {
-  color: #e11d48;
+  color: var(--color-danger);
 }
 
 .schedule-input-wrapper {
@@ -122,7 +122,7 @@
 .field-prefix-icon {
   position: absolute;
   left: 10px;
-  color: rgba(15, 37, 36, 0.45);
+  color: var(--color-ink-muted);
   pointer-events: none;
   flex-shrink: 0;
 }
@@ -132,13 +132,13 @@
   width: 100%;
   padding: 8px 12px 8px 32px;
   border-radius: var(--chat-control-radius, 8px);
-  border: 1.5px solid rgba(15, 37, 36, 0.16);
-  background: #ffffff;
+  border: 1.5px solid var(--color-border-strong);
+  background: var(--color-white);
   color: var(--color-ink);
   font-family: var(--font-body);
   font-size: 12.5px;
   outline: none;
-  box-shadow: 0 1px 3px rgba(15, 37, 36, 0.04);
+  box-shadow: 0 1px 3px rgba(var(--color-shadow-rgb), 0.04);
   transition: all var(--duration-fast) var(--ease-micro);
   box-sizing: border-box;
 }
@@ -152,12 +152,12 @@
 .schedule-field-input:focus,
 .schedule-field-textarea:focus {
   border-color: var(--color-orange);
-  box-shadow: 0 0 0 3px rgba(215, 114, 12, 0.18);
+  box-shadow: 0 0 0 3px rgba(var(--color-orange-rgb), 0.18);
 }
 
 .schedule-field-input::placeholder,
 .schedule-field-textarea::placeholder {
-  color: rgba(15, 37, 36, 0.4);
+  color: var(--color-ink-muted);
 }
 
 .field-prefix-textarea {
@@ -170,7 +170,7 @@
 
 .schedule-validation-error {
   font-size: 11px;
-  color: #e11d48;
+  color: var(--color-danger);
   font-weight: 600;
   padding: 2px 4px;
 }
@@ -184,7 +184,7 @@
 
 .schedule-hint {
   font-size: 10px;
-  color: rgba(15, 37, 36, 0.55);
+  color: var(--color-ink-muted);
   font-style: italic;
 }
 
@@ -206,7 +206,7 @@
 }
 
 .schedule-submit-btn:hover:not(:disabled) {
-  background: var(--color-orange);
+  background: var(--color-orange-text);
   transform: translateY(-1px);
 }
 
@@ -222,8 +222,8 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: 6px;
-  background: rgba(16, 185, 129, 0.15);
-  color: #047857;
+  background: rgba(var(--color-success-rgb), 0.15);
+  color: var(--color-success-text);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
