@@ -1,96 +1,42 @@
 /* ============================================================
-   DESKTOP: Unified Tactile Icon Dock + Morphing Glass Drawer
+   DESKTOP: Minimal Floating Dot Rail (boxless, serene, 1-click)
    ============================================================ */
-.chapter-dock {
-  --dock-collapsed-w: 54px;
-  --dock-expanded-w: 264px;
-  --dock-icon-slot: 38px;
-
+.section-dots {
   position: fixed;
-  right: 14px;
+  right: 22px;
   top: 50%;
   transform: translateY(-50%);
   z-index: var(--z-nav);
-  width: var(--dock-collapsed-w);
-  padding: 8px;
-  border-radius: 18px;
-  background: rgba(var(--color-bg-rgb), 0.9);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  border: 1px solid rgba(var(--color-ink-rgb), 0.1);
-  box-shadow:
-    0 1px 2px rgba(var(--color-shadow-rgb), 0.04),
-    0 10px 30px rgba(var(--color-shadow-rgb), 0.09);
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  overflow: hidden;
+  align-items: center;
   user-select: none;
-  box-sizing: border-box;
-  transition:
-    width 280ms var(--ease-out),
-    background-color var(--duration-fast) var(--ease-micro),
-    border-color var(--duration-fast) var(--ease-micro),
-    box-shadow 280ms var(--ease-out);
 }
 
-.chapter-dock.is-expanded {
-  width: var(--dock-expanded-w);
-  background: rgba(var(--color-bg-rgb), 0.96);
-  border-color: var(--color-border);
-  box-shadow:
-    0 2px 6px rgba(var(--color-shadow-rgb), 0.05),
-    0 20px 50px rgba(var(--color-shadow-rgb), 0.14);
-}
-
-/* Integrated vertical scroll-progress hairline on dock's right inner edge */
-.chapter-dock-progress-rail {
+/* Hairline vertical scroll-progress thread behind dots */
+.section-dots-thread {
   position: absolute;
   top: 14px;
   bottom: 14px;
-  right: 2px;
-  width: 2.5px;
-  border-radius: 999px;
-  background: var(--color-border-subtle);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1px;
+  background-color: var(--color-border-subtle);
   overflow: hidden;
   pointer-events: none;
-  opacity: 0.9;
-  transition: opacity var(--duration-fast) var(--ease-micro);
 }
 
-.chapter-dock.is-expanded .chapter-dock-progress-rail {
-  opacity: 0;
-}
-
-.chapter-dock-progress-fill {
+.section-dots-thread-fill {
   width: 100%;
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(
-    to bottom var(--in-oklab),
-    var(--color-orange),
-    var(--color-teal)
-  );
+  background-color: var(--color-orange);
   transform-origin: 50% 0;
   transform: scaleY(var(--scroll-progress, 0));
 }
 
-.chapter-dock-header-fill {
-  width: 100%;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(
-    to right var(--in-oklab),
-    var(--color-orange),
-    var(--color-teal)
-  );
-  transform-origin: 0 50%;
-  transform: scaleX(var(--scroll-progress, 0));
-}
-
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: scroll()) {
-    @keyframes dockProgressY {
+    @keyframes sectionDotsScrollFill {
       from {
         transform: scaleY(0);
       }
@@ -99,470 +45,151 @@
       }
     }
 
-    @keyframes dockProgressX {
-      from {
-        transform: scaleX(0);
-      }
-      to {
-        transform: scaleX(1);
-      }
-    }
-
-    .chapter-dock-progress-fill {
-      animation: dockProgressY auto linear;
-      animation-timeline: scroll(root block);
-    }
-
-    .chapter-dock-header-fill {
-      animation: dockProgressX auto linear;
+    .section-dots-thread-fill {
+      animation: sectionDotsScrollFill auto linear;
       animation-timeline: scroll(root block);
     }
   }
 }
 
-/* Header row — slides cleanly out of right-anchored collapsed dock */
-.chapter-dock-header {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  min-height: 28px;
-  padding: 0 2px;
-  overflow: hidden;
-}
-
-.chapter-dock-header-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex: 1;
-  min-width: 176px;
-  white-space: nowrap;
-  padding-left: 6px;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateX(8px);
-  transition:
-    opacity 180ms var(--ease-micro),
-    transform 240ms var(--ease-out);
-}
-
-.chapter-dock.is-expanded .chapter-dock-header-meta {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateX(0);
-}
-
-.chapter-dock-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--color-ink-muted);
-}
-
-.chapter-dock-percent {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--color-teal-soft);
-  color: var(--color-teal-dark);
-  border: 1px solid var(--color-teal-border);
-}
-
-.chapter-dock-pin-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--dock-icon-slot);
-  min-inline-size: var(--dock-icon-slot);
-  height: 30px;
-  min-block-size: 28px;
-  border-radius: 10px;
-  color: var(--color-ink-muted);
-  background: transparent;
-  border: 1px solid transparent;
-  flex-shrink: 0;
-  transition:
-    background-color var(--duration-fast) var(--ease-micro),
-    color var(--duration-fast) var(--ease-micro),
-    border-color var(--duration-fast) var(--ease-micro);
-}
-
-.chapter-dock-pin-btn:hover {
-  background: var(--color-surface);
-  color: var(--color-ink);
-  border-color: var(--color-border-subtle);
-}
-
-.chapter-dock.is-pinned .chapter-dock-pin-btn {
-  background: var(--color-orange-soft);
-  color: var(--color-orange-text);
-  border-color: var(--color-orange-border);
-}
-
-.chapter-dock-pin-btn:focus-visible {
-  outline: 2px solid var(--color-orange-text);
-  outline-offset: 2px;
-}
-
-.chapter-dock-header-track {
-  height: 2px;
-  border-radius: 999px;
-  background: var(--color-border-subtle);
-  overflow: hidden;
-  margin: 0 4px 2px 4px;
-  opacity: 0.45;
-  transition: opacity var(--duration-fast) var(--ease-micro);
-}
-
-.chapter-dock.is-expanded .chapter-dock-header-track {
-  opacity: 1;
-}
-
-/* Chapter items list */
-.chapter-dock-list {
+.section-dots-list {
   scroll-target-group: auto;
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  align-items: center;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.chapter-dock-item {
-  position: relative;
-}
-
-.chapter-dock-link {
+.section-dots-link {
   position: relative;
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  min-inline-size: var(--dock-icon-slot);
-  min-block-size: 38px;
-  padding: 0;
-  border-radius: 12px;
-  text-decoration: none;
-  color: var(--color-ink-light);
-  outline: none;
-  overflow: hidden;
-  isolation: isolate;
-  transition:
-    background-color var(--duration-fast) var(--ease-micro),
-    color var(--duration-fast) var(--ease-micro);
-}
-
-.chapter-dock-link:hover:not(:is(:target-current, .target-current)) {
-  background: var(--color-surface);
-  color: var(--color-ink);
-}
-
-.chapter-dock-link:focus-visible {
-  outline: 2px solid var(--color-orange-text);
-  outline-offset: -2px;
-}
-
-/* Smooth spring-sliding obsidian active capsule */
-.chapter-dock-active-bg {
-  position: absolute;
-  inset: 0;
-  border-radius: 12px;
-  background: var(--color-surface-dark);
-  box-shadow: 0 6px 18px rgba(var(--color-shadow-rgb), 0.18);
-  z-index: 0;
-}
-
-/* Right-pinned stationary icon column */
-.chapter-dock-icon-slot {
-  position: relative;
-  z-index: 1;
-  width: var(--dock-icon-slot);
-  min-width: var(--dock-icon-slot);
-  height: 38px;
-  display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  text-decoration: none;
+  border-radius: 999px;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Rich text block (fixed width so zero wrapping during expand animation) */
-.chapter-dock-copy {
-  position: relative;
-  z-index: 1;
-  width: 192px;
-  min-width: 192px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px 2px 6px 12px;
-  box-sizing: border-box;
-  opacity: 0;
-  transform: translateX(6px);
-  pointer-events: none;
+.section-dots-link:focus-visible {
+  outline: 2px solid var(--color-orange-text);
+  outline-offset: 1px;
+}
+
+/* Dot marker morphs into a sleek vertical pill on active section */
+.section-dots-marker {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--color-border-strong);
   transition:
-    opacity 180ms var(--ease-micro),
-    transform 240ms var(--ease-out);
+    width 200ms var(--ease-out),
+    height 200ms var(--ease-out),
+    background-color 180ms var(--ease-micro),
+    transform 180ms var(--ease-out);
 }
 
-.chapter-dock.is-expanded .chapter-dock-copy {
-  opacity: 1;
-  transform: translateX(0);
+.section-dots-link:hover .section-dots-marker {
+  background-color: var(--color-ink);
+  transform: scale(1.25);
 }
 
-.chapter-dock-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.section-dots-link:is(:target-current, .target-current) .section-dots-marker {
+  width: 6px;
+  height: 20px;
+  background-color: var(--color-orange);
+  transform: none;
 }
 
-.chapter-dock-title {
+/* Single minimal tooltip pill — appears only for the hovered or focused dot */
+.section-dots-tooltip {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) translateX(6px);
+  padding: 5px 10px;
+  border-radius: 8px;
+  background-color: var(--color-surface-dark);
+  color: var(--color-ink-on-dark);
   font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-ink);
-  line-height: 1.15;
-  white-space: nowrap;
-}
-
-.chapter-dock-row-index {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-ink-muted);
-}
-
-.chapter-dock-subtitle {
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--color-ink-muted);
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
-}
-
-/* Active chapter contrast styling (safe :is() pairing for native :target-current) */
-.chapter-dock-link:is(:target-current, .target-current) .chapter-dock-icon-slot {
-  color: var(--color-orange-warm);
-}
-
-.chapter-dock-link:is(:target-current, .target-current) .chapter-dock-title {
-  color: var(--color-ink-on-dark);
-  font-weight: 700;
-}
-
-.chapter-dock-link:is(:target-current, .target-current) .chapter-dock-row-index {
-  color: var(--color-orange-warm);
-}
-
-.chapter-dock-link:is(:target-current, .target-current) .chapter-dock-subtitle {
-  color: var(--color-ink-on-dark-muted);
-}
-
-/* Fallback background if Framer Motion layout element isn't rendered */
-.chapter-dock-link:is(:target-current, .target-current):not(:has(.chapter-dock-active-bg)) {
-  background: var(--color-surface-dark);
-}
-
-/* Footer actions (Back to top + Contact chip) */
-.chapter-dock-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  padding-top: 6px;
-  margin-top: 2px;
-  border-top: 1px solid var(--color-border-subtle);
-  overflow: hidden;
-}
-
-.chapter-dock-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex: 1;
-  min-inline-size: var(--dock-icon-slot);
-  height: 34px;
-  min-block-size: 32px;
-  border-radius: 10px;
-  color: var(--color-ink-muted);
-  background: transparent;
-  border: 1px solid transparent;
-  transition:
-    background-color var(--duration-fast) var(--ease-micro),
-    color var(--duration-fast) var(--ease-micro),
-    border-color var(--duration-fast) var(--ease-micro);
-}
-
-.chapter-dock-action:hover {
-  background: var(--color-surface);
-  color: var(--color-ink);
-  border-color: var(--color-border-subtle);
-}
-
-.chapter-dock-action:focus-visible {
-  outline: 2px solid var(--color-orange-text);
-  outline-offset: -2px;
-}
-
-.chapter-dock-action-copy {
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  padding-left: 10px;
+  box-shadow: 0 8px 20px rgba(var(--color-shadow-rgb), 0.16);
   opacity: 0;
-  transform: translateX(6px);
+  pointer-events: none;
   transition:
     opacity 160ms var(--ease-micro),
-    transform 220ms var(--ease-out);
+    transform 180ms var(--ease-out);
 }
 
-.chapter-dock.is-expanded .chapter-dock-action-copy {
+.section-dots-link:hover .section-dots-tooltip,
+.section-dots-link:focus-visible .section-dots-tooltip {
   opacity: 1;
-  transform: translateX(0);
-}
-
-.chapter-dock-contact-chip {
-  display: none;
-  align-items: center;
-  gap: 5px;
-  padding: 0 11px;
-  height: 30px;
-  border-radius: 9px;
-  background: var(--color-orange-text);
-  color: var(--color-white);
-  font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  flex-shrink: 0;
-  order: -1;
-  transition: background-color var(--duration-fast) var(--ease-micro);
-}
-
-.chapter-dock.is-expanded .chapter-dock-contact-chip {
-  display: inline-flex;
-}
-
-.chapter-dock-contact-chip:hover {
-  background: var(--color-orange-hover);
-}
-
-.chapter-dock-contact-chip:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
+  transform: translateY(-50%) translateX(0);
 }
 
 /* ============================================================
-   MOBILE: Bottom-Left Chapter Progress Pill + Native <dialog> Sheet
+   MOBILE: Minimal Bottom-Left Chip + Clean <dialog> List Sheet
    ============================================================ */
-.chapter-mobile-pill {
+.section-mobile-chip {
   display: none;
   position: fixed;
   left: 14px;
   bottom: 14px;
   z-index: calc(var(--z-chat) - 1);
-  max-width: calc(100vw - 196px);
-  min-block-size: 46px;
-  padding: 5px 12px 5px 6px;
+  max-width: calc(100vw - 180px);
+  min-block-size: 44px;
+  padding: 0 14px;
   border-radius: 999px;
   background: rgba(var(--color-bg-rgb), 0.94);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--color-border);
-  box-shadow:
-    0 4px 12px rgba(var(--color-shadow-rgb), 0.08),
-    0 12px 28px rgba(var(--color-shadow-rgb), 0.12);
+  box-shadow: 0 4px 16px rgba(var(--color-shadow-rgb), 0.08);
   align-items: center;
   gap: 8px;
   color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
   user-select: none;
 }
 
-.chapter-mobile-pill:focus-visible {
+.section-mobile-chip:focus-visible {
   outline: 2px solid var(--color-orange-text);
   outline-offset: 2px;
 }
 
-.chapter-mobile-ring-wrap {
-  position: relative;
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.section-mobile-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--color-orange);
   flex-shrink: 0;
 }
 
-.chapter-mobile-ring {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-
-.chapter-mobile-ring-track {
-  fill: var(--color-surface);
-  stroke: var(--color-border-subtle);
-  stroke-width: 2.2;
-}
-
-.chapter-mobile-ring-fill {
-  fill: none;
-  stroke: var(--color-orange);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 140ms linear;
-}
-
-.chapter-mobile-ring-icon {
-  position: relative;
-  color: var(--color-ink);
-  display: inline-flex;
-}
-
-.chapter-mobile-label {
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+.section-mobile-text {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.chapter-mobile-count {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-ink-muted);
-  flex-shrink: 0;
-}
-
-.chapter-mobile-chevron {
-  color: var(--color-orange-text);
-  flex-shrink: 0;
-}
-
-/* Native top-layer <dialog> bottom sheet */
-.chapter-sheet-dialog {
+/* Native top-layer modal bottom sheet */
+.section-mobile-dialog {
   inset: auto 0 0 0;
   width: 100%;
   max-width: 100%;
-  max-height: 82dvh;
+  max-height: 80dvh;
   margin: 0;
   padding: 0;
   border: none;
@@ -570,236 +197,166 @@
   overflow: visible;
 }
 
-.chapter-sheet-dialog::backdrop {
-  background: rgba(var(--color-surface-dark-rgb), 0.42);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+.section-mobile-dialog::backdrop {
+  background: rgba(var(--color-surface-dark-rgb), 0.36);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
 }
 
-.chapter-sheet-panel {
+.section-mobile-sheet {
   background: rgba(var(--color-bg-rgb), 0.98);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-top: 1px solid var(--color-border);
-  border-radius: 22px 22px 0 0;
-  padding: 10px 16px max(20px, env(safe-area-inset-bottom, 20px)) 16px;
-  box-shadow: 0 -16px 48px rgba(var(--color-shadow-rgb), 0.2);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-top: 1px solid var(--color-border-subtle);
+  border-radius: 20px 20px 0 0;
+  padding: 10px 20px max(22px, env(safe-area-inset-bottom, 22px)) 20px;
+  box-shadow: 0 -12px 36px rgba(var(--color-shadow-rgb), 0.14);
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  max-height: 80dvh;
+  gap: 8px;
+  max-height: 78dvh;
   overflow-y: auto;
 }
 
-.chapter-sheet-handle {
-  width: 38px;
+.section-mobile-handle {
+  width: 34px;
   height: 4px;
   border-radius: 999px;
   background: var(--color-border);
-  margin: 0 auto;
+  margin: 0 auto 4px auto;
 }
 
-.chapter-sheet-header {
+.section-mobile-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
-.chapter-sheet-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.chapter-sheet-eyebrow {
+.section-mobile-title {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--color-ink-muted);
 }
 
-.chapter-sheet-stats {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-teal-dark);
-}
-
-.chapter-sheet-close {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  color: var(--color-ink);
+.section-mobile-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--color-ink-muted);
+  background: transparent;
+  border: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
 }
 
-.chapter-sheet-close:focus-visible {
+.section-mobile-close:hover {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.section-mobile-close:focus-visible {
   outline: 2px solid var(--color-orange-text);
   outline-offset: 2px;
 }
 
-.chapter-sheet-progress-track {
-  height: 3px;
-  border-radius: 999px;
-  background: var(--color-border-subtle);
-  overflow: hidden;
-}
-
-.chapter-sheet-progress-fill {
-  height: 100%;
-  width: 100%;
-  border-radius: 999px;
-  background: linear-gradient(
-    to right var(--in-oklab),
-    var(--color-orange),
-    var(--color-teal)
-  );
-  transform-origin: 0 50%;
-}
-
-.chapter-sheet-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+.section-mobile-list {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.chapter-sheet-card {
+.section-mobile-list li:not(:last-child) .section-mobile-link {
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.section-mobile-link {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-block-size: 82px;
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
+  align-items: center;
+  gap: 14px;
+  min-block-size: 46px;
+  padding: 0 4px;
   text-decoration: none;
-  color: var(--color-ink);
-  transition:
-    background-color var(--duration-fast) var(--ease-micro),
-    border-color var(--duration-fast) var(--ease-micro);
+  color: var(--color-ink-light);
+  transition: color var(--duration-fast) var(--ease-micro);
 }
 
-.chapter-sheet-card:focus-visible {
+.section-mobile-link:focus-visible {
   outline: 2px solid var(--color-orange-text);
-  outline-offset: 2px;
+  outline-offset: -2px;
+  border-radius: 6px;
 }
 
-.chapter-sheet-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 4px;
-}
-
-.chapter-sheet-card-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--color-white);
-  border: 1px solid var(--color-border-subtle);
-  color: var(--color-teal-dark);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.chapter-sheet-card-index {
+.section-mobile-index {
   font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--color-ink-muted);
 }
 
-.chapter-sheet-card-title {
+.section-mobile-label {
   font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: 15px;
+  font-weight: 500;
+  flex: 1;
+}
+
+.section-mobile-link:is(:target-current, .target-current) .section-mobile-index {
+  color: var(--color-orange-text);
+}
+
+.section-mobile-link:is(:target-current, .target-current) .section-mobile-label {
   color: var(--color-ink);
+  font-weight: 700;
 }
 
-.chapter-sheet-card-subtitle {
-  font-family: var(--font-body);
-  font-size: 11px;
-  line-height: 1.25;
-  color: var(--color-ink-muted);
+.section-mobile-active-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--color-orange);
+  flex-shrink: 0;
 }
 
-/* Active bottom-sheet chapter card */
-.chapter-sheet-card:is(:target-current, .target-current) {
-  background: var(--color-surface-dark);
-  border-color: var(--color-surface-dark);
-}
-
-.chapter-sheet-card:is(:target-current, .target-current) .chapter-sheet-card-icon {
-  background: rgba(var(--color-orange-warm-rgb), 0.16);
-  border-color: rgba(var(--color-orange-warm-rgb), 0.35);
-  color: var(--color-orange-warm);
-}
-
-.chapter-sheet-card:is(:target-current, .target-current) .chapter-sheet-card-index {
-  color: var(--color-orange-warm);
-}
-
-.chapter-sheet-card:is(:target-current, .target-current) .chapter-sheet-card-title {
-  color: var(--color-ink-on-dark);
-}
-
-.chapter-sheet-card:is(:target-current, .target-current) .chapter-sheet-card-subtitle {
-  color: var(--color-ink-on-dark-muted);
-}
-
-/* Responsive switch */
+/* Breakpoint switch */
 @media (max-width: 900px) {
-  .chapter-dock {
+  .section-dots {
     display: none;
   }
 
-  .chapter-mobile-pill {
+  .section-mobile-chip {
     display: inline-flex;
-  }
-}
-
-@media (max-width: 390px) {
-  .chapter-mobile-count {
-    display: none;
   }
 }
 
 /* Reduced motion & Forced Colors Mode */
 @media (prefers-reduced-motion: reduce) {
-  .chapter-dock,
-  .chapter-dock-header-meta,
-  .chapter-dock-copy,
-  .chapter-dock-action-copy,
-  .chapter-dock-link,
-  .chapter-mobile-ring-fill,
-  .chapter-sheet-card {
+  .section-dots-marker,
+  .section-dots-tooltip,
+  .section-mobile-link {
     transition: none;
   }
 }
 
 @media (forced-colors: active) {
-  .chapter-dock,
-  .chapter-mobile-pill,
-  .chapter-sheet-panel {
-    border-color: ButtonText;
+  .section-dots-link:is(:target-current, .target-current) .section-dots-marker,
+  .section-mobile-dot,
+  .section-mobile-active-dot {
+    background-color: Highlight;
+    forced-color-adjust: none;
   }
 
-  .chapter-dock-link:is(:target-current, .target-current),
-  .chapter-sheet-card:is(:target-current, .target-current) {
-    border: 2px solid Highlight;
+  .section-mobile-chip,
+  .section-mobile-sheet {
+    border-color: ButtonText;
   }
 }
