@@ -169,6 +169,8 @@ export const projects: Project[] = [
     url: 'https://domainscanner.vyshnavpc.com',
     githubUrl: 'https://github.com/vyshn4v/domainScannerModule',
   },
+  /*
+  // Temporarily commented out for now
   {
     slug: 'pageturner',
     name: 'PageTurner',
@@ -253,4 +255,5 @@ export const projects: Project[] = [
       },
     },
   },
+  */
 ];

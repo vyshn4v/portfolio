@@ -26,7 +26,7 @@ describe('Portfolio Projects: PageTurner (Private Document Assistant RAG) integr
   const projectsCss = readProjectFile('src/components/Projects/Projects.css');
   const indexHtml = readProjectFile('index.html');
 
-  it('replaces QStack with PageTurner across data and fallback HTML', () => {
+  it('replaces QStack and keeps PageTurner commented out for now across data and fallback HTML', () => {
     assert.doesNotMatch(projectsData, /qstack/i, 'projects.ts should no longer contain QStack');
     assert.doesNotMatch(indexHtml, /<h3>QStack<\/h3>/i, 'index.html noscript fallback should not list QStack');
     assert.equal(
@@ -35,18 +35,18 @@ describe('Portfolio Projects: PageTurner (Private Document Assistant RAG) integr
       'Obsolete QStackArchitectureMap.tsx file should be removed'
     );
 
-    assert.match(projectsData, /slug:\s*'pageturner'/);
-    assert.match(projectsData, /name:\s*'PageTurner'/);
-    assert.match(projectsData, /badgeText:\s*'PRIVATE DOCUMENT ASSISTANT \(RAG\) \/\/ NX MONOREPO'/);
-    assert.match(projectsData, /githubUrl:\s*'https:\/\/github\.com\/vyshn4v\/PageTurner'/);
-    assert.match(projectsData, /match_document_chunks/);
-    assert.match(projectsData, /Evaluator-Optimizer RAG loop/i);
-
-    for (const tech of ['NestJS', 'React', 'TypeScript', 'Nx', 'Supabase', 'pgvector', 'Redis', 'BullMQ', 'Google Gemini', 'Terraform']) {
-      assert.ok(projectsData.includes(`'${tech}'`), `Expected tech stack to include ${tech}`);
-    }
-
-    assert.match(indexHtml, /<h3>PageTurner<\/h3>/);
+    assert.match(projectsData, /slug:\s*'yoho-ai-agent'/);
+    assert.match(projectsData, /slug:\s*'domain-scanner'/);
+    assert.match(
+      projectsData,
+      /\/\*[\s\S]*?slug:\s*'pageturner'[\s\S]*?\*\//,
+      'PageTurner entry should stay commented out inside a block comment in projects.ts'
+    );
+    assert.match(
+      indexHtml,
+      /<!--[\s\S]*?<h3>PageTurner<\/h3>[\s\S]*?-->/,
+      'PageTurner fallback article should stay commented out in index.html'
+    );
   });
 
   it('shares reusable ProjectShowcaseRow and ArchitectureSurface components without duplication', () => {
