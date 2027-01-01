@@ -3,8 +3,8 @@
   overflow: hidden;
   position: relative;
   background-color: var(--color-bg);
-  border-top: 1px solid rgba(198, 190, 165, 0.4);
-  border-bottom: 1px solid rgba(198, 190, 165, 0.4);
+  border-top: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
   padding: clamp(20px, 3vh, 32px) 0;
   display: flex;
   user-select: none;
@@ -54,14 +54,13 @@
 }
 
 .marquee-item:hover .marquee-text {
-  color: var(--color-orange);
+  color: var(--color-orange-text);
 }
 
 .marquee-separator {
   display: inline-block;
   font-size: 14px;
-  color: var(--color-orange);
-  opacity: 0.8;
+  color: var(--color-orange-text);
   transform: rotate(45deg);
 }
 

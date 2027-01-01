@@ -35,7 +35,7 @@ body {
   height: 100vh;
   pointer-events: none;
   z-index: var(--z-grain);
-  opacity: 0.035;
+  opacity: 0.02;
   transform: translateZ(0);
   backface-visibility: hidden;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
@@ -70,10 +70,22 @@ img, svg {
   max-width: 100%;
 }
 
+::selection {
+  background-color: rgba(var(--color-orange-rgb), 0.16);
+  color: var(--color-ink);
+}
+
 /* Visible Keyboard Focus Ring */
 :focus-visible {
-  outline: 2px solid var(--color-orange);
+  outline: 2px solid var(--color-orange-text);
   outline-offset: 3px;
+}
+
+/* High Contrast / Forced Colors Mode safeguards */
+@media (forced-colors: active) {
+  .grain-overlay {
+    display: none;
+  }
 }
 
 /* Container Utility */

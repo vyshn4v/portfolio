@@ -88,7 +88,7 @@ export const ArchitectureSurface: React.FC<ArchitectureSurfaceProps> = ({ data }
     );
   }
 
-  const headerIconColor = data.headerTone === 'teal' ? 'var(--color-teal)' : undefined;
+  const headerIconColor = data.headerTone === 'teal' ? 'var(--color-teal-light)' : undefined;
 
   return (
     <figure className="arch-diagram">

@@ -2,7 +2,7 @@
   padding-top: var(--section-padding-y);
   padding-bottom: var(--section-padding-y);
   position: relative;
-  border-bottom: 1px solid rgba(198, 190, 165, 0.35);
+  border-bottom: 1px solid var(--color-border-subtle);
   background-color: var(--color-bg);
 }
 
@@ -50,7 +50,7 @@
   align-items: center;
   gap: 8px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(198, 190, 165, 0.4);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 /* Certifications List */
@@ -62,13 +62,13 @@
 
 .cert-item-card {
   background-color: var(--color-white);
-  border: 1px solid rgba(198, 190, 165, 0.4);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 4px;
   padding: 20px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 4px 16px rgba(13, 35, 34, 0.03);
+  box-shadow: 0 4px 16px rgba(var(--color-shadow-rgb), 0.04);
   transition: transform var(--duration-fast) var(--ease-micro),
               border-color var(--duration-fast) var(--ease-micro),
               box-shadow var(--duration-fast) var(--ease-micro);
@@ -77,7 +77,7 @@
 .cert-item-card:hover {
   transform: translateY(-2px);
   border-color: var(--color-orange);
-  box-shadow: 0 8px 24px rgba(13, 35, 34, 0.06);
+  box-shadow: 0 8px 24px rgba(var(--color-shadow-rgb), 0.08);
 }
 
 .cert-main-info {
@@ -115,7 +115,7 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--color-teal-dark);
-  background-color: rgba(47, 105, 100, 0.08);
+  background-color: var(--color-teal-soft);
   padding: 4px 8px;
   border-radius: 3px;
 }
@@ -129,13 +129,13 @@
 
 .edu-item-card {
   background-color: var(--color-white);
-  border: 1px solid rgba(198, 190, 165, 0.4);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 4px;
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  box-shadow: 0 4px 16px rgba(13, 35, 34, 0.03);
+  box-shadow: 0 4px 16px rgba(var(--color-shadow-rgb), 0.04);
 }
 
 .edu-program {
@@ -178,7 +178,7 @@
   gap: 8px;
   padding: 8px 16px;
   background-color: var(--color-white);
-  border: 1px solid rgba(198, 190, 165, 0.45);
+  border: 1px solid var(--color-border);
   border-radius: 4px;
   font-family: var(--font-mono);
   font-size: 13px;

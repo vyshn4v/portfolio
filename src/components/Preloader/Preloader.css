@@ -8,8 +8,8 @@
   height: 100vh;
   height: 100dvh;
   height: 100svh;
-  background-color: var(--color-ink);
-  color: var(--color-bg);
+  background-color: var(--color-surface-dark);
+  color: var(--color-ink-on-dark);
   z-index: var(--z-preloader, 9999);
   display: flex;
   flex-direction: column;
@@ -28,7 +28,7 @@
   font-family: var(--font-mono);
   font-size: 13px;
   letter-spacing: 0.08em;
-  color: var(--color-beige);
+  color: var(--color-ink-on-dark-muted);
   text-transform: uppercase;
 }
 
@@ -44,7 +44,7 @@
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1;
-  color: var(--color-bg);
+  color: var(--color-ink-on-dark);
 }
 
 .preloader-role {
@@ -68,14 +68,14 @@
   font-size: clamp(36px, 8vw, 96px);
   font-weight: 600;
   line-height: 0.9;
-  color: var(--color-bg);
+  color: var(--color-ink-on-dark);
 }
 
 .preloader-bar-container {
   width: 100%;
   max-width: 320px;
   height: 2px;
-  background-color: rgba(198, 190, 165, 0.2);
+  background-color: var(--color-surface-dark-border);
   position: relative;
   overflow: hidden;
   margin-bottom: 12px;

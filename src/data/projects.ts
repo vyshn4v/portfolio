@@ -97,10 +97,10 @@ export const projects: Project[] = [
           name: '01. INTENT CLASSIFICATION AGENT',
           badge: 'SUPERVISOR ROUTER',
           nodes: [
-            { label: 'OpenRouter API', icon: 'cpu', iconColor: 'var(--color-orange)' },
+            { label: 'OpenRouter API', icon: 'cpu', iconColor: 'var(--color-orange-warm)' },
             { label: 'Intent Classification Prompt' },
             { label: 'Consultation vs Q&A Branch' },
-            { label: 'Conditional Edge', icon: 'arrow-right', iconColor: 'var(--color-teal)' },
+            { label: 'Conditional Edge', icon: 'arrow-right', iconColor: 'var(--color-teal-light)' },
           ],
         },
         {
@@ -206,8 +206,8 @@ export const projects: Project[] = [
           name: '01. CLIENT SPA & SECURITY GATE',
           badge: 'NX REACT + NESTJS',
           nodes: [
-            { label: 'Google OAuth 2.0 + JWT', icon: 'shield', iconColor: 'var(--color-orange)' },
-            { label: 'Redis 5m OTP & Rate Limit', icon: 'lock', iconColor: 'var(--color-teal)' },
+            { label: 'Google OAuth 2.0 + JWT', icon: 'shield', iconColor: 'var(--color-orange-warm)' },
+            { label: 'Redis 5m OTP & Rate Limit', icon: 'lock', iconColor: 'var(--color-teal-light)' },
             { label: 'BullMQ Email Queue' },
             { label: 'DOMPurify Markdown Chat' },
           ],
@@ -242,7 +242,7 @@ export const projects: Project[] = [
           badge: 'TENANT ISOLATED',
           nodes: [
             { label: 'PostgreSQL + pgvector (user_id)', icon: 'database', iconColor: 'var(--color-green)' },
-            { label: 'Terraform Storage IaC', icon: 'server', iconColor: 'var(--color-teal)' },
+            { label: 'Terraform Storage IaC', icon: 'server', iconColor: 'var(--color-teal-light)' },
             { label: 'Docker Compose (Redis 7)' },
           ],
         },

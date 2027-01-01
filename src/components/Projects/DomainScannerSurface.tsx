@@ -18,7 +18,7 @@ export const DomainScannerSurface: React.FC = () => {
         </div>
 
         <div className="pipeline-tag" style={{ color: 'var(--color-teal-dark)', fontWeight: 600 }}>
-          <span className="pipeline-dot" style={{ backgroundColor: '#61C454' }} />
+          <span className="pipeline-dot" style={{ backgroundColor: 'var(--color-success-dot)' }} />
           <span>ONLINE</span>
         </div>
       </div>
